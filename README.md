@@ -23,6 +23,14 @@ npm run test:e2e
 
 The Playwright suite uses the running backend and requires `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the process environment. For the local PTR backend, run `node --env-file=../ptr-backend/.env node_modules/playwright/cli.js test`. Install its Chromium browser with `npx playwright install chromium` if needed. Browser tests cover desktop and mobile Chromium; they do not create or delete production records.
 
+For the already-running `ptr-local` Compose stack, run the tests without starting an admin dev server:
+
+```bash
+PLAYWRIGHT_STACK_MODE=1 node --env-file=../ptr-backend/.env node_modules/playwright/cli.js test
+```
+
+Stack mode defaults to `http://localhost:4301` for the admin SPA and uses its public runtime configuration to call `http://localhost:3300`; set `PLAYWRIGHT_BASE_URL` only when the stack is exposed at another browser-reachable origin. The command reads administrator credentials from the backend `.env` without printing them. Outside stack mode, Playwright retains its `http://localhost:4200` dev-server behavior.
+
 ## Configuration
 
 The browser loads `public/runtime-config.js` before Angular starts. Set `globalThis.__PTR_ADMIN_CONFIG__.apiBaseUrl` to the administrator API origin for each environment. The default is `http://localhost:3300`; the file is public configuration and must not contain credentials or tokens.
