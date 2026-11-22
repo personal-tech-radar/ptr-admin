@@ -94,51 +94,74 @@
       <section class="panel">
         <h2>Included articles</h2>
         @if (item.items.length) {
-          <ol class="digest-articles">
-            @for (article of item.items; track article.id) {
-              <li class="digest-article">
-                <p class="article-position">Article {{ article.position }}</p>
-                <h3>
-                  <a [routerLink]="['/articles', article.articleId]">{{ article.article.title }}</a>
+          @if (!hasPersistedDirections()) {
+            <p class="legacy-note" role="note">
+              This stored digest predates persisted Discover/Protect directions. Items remain in
+              their original order and use the legacy provenance fallback below.
+            </p>
+          }
+          <div class="digest-groups">
+            @for (group of groupedItems(); track group.title) {
+              <section class="digest-group" [attr.aria-labelledby]="'digest-group-' + group.title">
+                <h3 [id]="'digest-group-' + group.title">
+                  {{ group.title }} <span class="group-count">({{ group.items.length }})</span>
                 </h3>
-                @if (article.shortDescription) {
-                  <p class="article-summary">{{ article.shortDescription }}</p>
-                } @else {
-                  <p class="article-summary muted">
-                    Short description unavailable for this stored template.
-                  </p>
-                }
-                @if (article.scoreBreakdown; as scores) {
-                  <dl class="score-breakdown" aria-label="Article score breakdown">
-                    <div>
-                      <dt>Quality</dt>
-                      <dd>{{ scores.qualityScore }}</dd>
-                    </div>
-                    <div>
-                      <dt>Recency</dt>
-                      <dd>{{ scores.recencyScore }}</dd>
-                    </div>
-                    <div>
-                      <dt>Technology</dt>
-                      <dd>{{ scores.technologyMatch }}</dd>
-                    </div>
-                    <div>
-                      <dt>Interest</dt>
-                      <dd>{{ scores.interestMatch }}</dd>
-                    </div>
-                    <div>
-                      <dt>Complexity</dt>
-                      <dd>{{ scores.complexityMatch }}</dd>
-                    </div>
-                    <div>
-                      <dt>Source preference</dt>
-                      <dd>{{ scores.sourcePreferenceAdjustment }}</dd>
-                    </div>
-                  </dl>
-                }
-              </li>
+                <ol class="digest-articles">
+                  @for (article of group.items; track article.id) {
+                    <li class="digest-article">
+                      <div class="article-meta">
+                        <p class="article-position">Article {{ article.position }}</p>
+                        <span class="badge direction-badge">{{
+                          directionLabel(article.direction)
+                        }}</span>
+                        <span class="badge provenance-badge">{{ provenanceLabel(article) }}</span>
+                      </div>
+                      <h4>
+                        <a [routerLink]="['/articles', article.articleId]">{{
+                          article.article.title
+                        }}</a>
+                      </h4>
+                      @if (article.shortDescription) {
+                        <p class="article-summary">{{ article.shortDescription }}</p>
+                      } @else {
+                        <p class="article-summary muted">
+                          Short description unavailable for this stored template.
+                        </p>
+                      }
+                      @if (article.scoreBreakdown; as scores) {
+                        <dl class="score-breakdown" aria-label="Article score breakdown">
+                          <div>
+                            <dt>Quality</dt>
+                            <dd>{{ scores.qualityScore }}</dd>
+                          </div>
+                          <div>
+                            <dt>Recency</dt>
+                            <dd>{{ scores.recencyScore }}</dd>
+                          </div>
+                          <div>
+                            <dt>Technology</dt>
+                            <dd>{{ scores.technologyMatch }}</dd>
+                          </div>
+                          <div>
+                            <dt>Interest</dt>
+                            <dd>{{ scores.interestMatch }}</dd>
+                          </div>
+                          <div>
+                            <dt>Complexity</dt>
+                            <dd>{{ scores.complexityMatch }}</dd>
+                          </div>
+                          <div>
+                            <dt>Source preference</dt>
+                            <dd>{{ scores.sourcePreferenceAdjustment }}</dd>
+                          </div>
+                        </dl>
+                      }
+                    </li>
+                  }
+                </ol>
+              </section>
             }
-          </ol>
+          </div>
         } @else {
           <p class="muted">No articles were included.</p>
         }

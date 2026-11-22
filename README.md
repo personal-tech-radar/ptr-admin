@@ -46,6 +46,7 @@ The Users page shows the filtered user list and user details. The separate Users
 Article details are arranged as full-width sections. Extracted content opens in a modal as plain text, and structured extraction, release, and security data is shown as labeled fields rather than JSON. Tags, scores, material/complexity, and digest flags are grouped under Analysis attributes.
 
 The Dashboard separates account totals from DAU/WAU/MAU, then shows sources, source candidates, source types (Web, Feeds, GitHub Releases), and articles received in the selected period. Metric cards link to filtered lists and provide short hover descriptions. Digest delivery and backend application status follow the content overview.
+Digest details group persisted items into Discover and Protect sections and show candidate-source provenance when the API provides it. Stored legacy items remain in original order with an explicit unavailable-provenance fallback.
 
 The sidebar order is Dashboard, Users, Taxonomy, Sources, Articles, Digests, Jobs, Info pages, Administrators. Source-type metrics use compact, three-column label-and-count cards.
 

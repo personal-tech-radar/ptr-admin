@@ -447,6 +447,9 @@ test('digest detail renders an administrator preview and stored article descript
     page.getByText('Administrator preview — delivered only to administrator'),
   ).toBeVisible();
   await expect(page.getByText('An LLM-written stored description.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Legacy items' })).toBeVisible();
+  await expect(page.getByText('Not recorded for this legacy item')).toBeVisible();
+  await expect(page.getByText(/predates persisted Discover\/Protect directions/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Stored article' })).toBeVisible();
   await expect(page.locator('.digest-article')).toContainText('Quality');
   await expect(page.getByText('Build snapshot', { exact: true })).toHaveCount(0);
