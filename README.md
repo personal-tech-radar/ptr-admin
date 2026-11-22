@@ -41,7 +41,7 @@ Administrator access is separate from normal-user authentication. The SPA keeps 
 
 `/login`, `/dashboard`, `/articles` and `/articles/:id`, `/sources` and `/sources/:id` (plus `/sources/candidates/:id`), `/taxonomy` and `/taxonomy/:id` (including the Content streams tab), `/jobs` and `/jobs/:queue/:id`, `/digests` and `/digests/:id`, `/users`, `/users/:id`, `/info-pages`, `/info-pages/new`, `/info-pages/:id`, and `/admins` are direct Angular routes. The former `/coverage` URL redirects to the Taxonomy list. Protected routes use the administrator auth guard, and their filters live in query parameters. The Dashboard refreshes every 10 seconds and supports manual refresh.
 
-The Users page shows the filtered user list and user details. The separate Users Analytics view and its activity-events route are no longer part of the admin UI.
+The Users page shows the filtered user list and user details, including each user's selected technologies and interests. Legacy stream, experience-level, and digest opt-in fields are retained only by backend compatibility and are not displayed in the admin UI. The separate Users Analytics view and its activity-events route are no longer part of the admin UI.
 
 Article details are arranged as full-width sections. Extracted content opens in a modal as plain text, and structured extraction, release, and security data is shown as labeled fields rather than JSON. Tags, scores, material/complexity, and digest flags are grouped under Analysis attributes.
 

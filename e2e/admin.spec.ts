@@ -472,9 +472,7 @@ test('digest detail renders an administrator preview and stored article descript
   await expect(page.getByRole('heading', { name: 'Delivery and recipient' })).toBeVisible();
 });
 
-test('users preserve filters and expose clickable rows, selections, and activity', async ({
-  page,
-}) => {
+test('users preserve filters and expose current selections and activity', async ({ page }) => {
   const browserErrors: string[] = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));
   await signIn(page);
@@ -489,9 +487,9 @@ test('users preserve filters and expose clickable rows, selections, and activity
   const userRow = page.locator('tbody tr:first-child');
   if (await userRow.count()) {
     await expect(
-      page.getByRole('columnheader', { name: 'Selected technologies / interests' }),
+      page.getByRole('columnheader', { name: 'Technologies / interests' }),
     ).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Selected streams' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Selected streams' })).toHaveCount(0);
     const activityText = await userRow.locator('td').nth(4).innerText();
     if (activityText === 'Inactive') {
       expect(activityText).toBe('Inactive');
@@ -502,6 +500,9 @@ test('users preserve filters and expose clickable rows, selections, and activity
     await expect(page).toHaveURL(/\/users\/[0-9a-f-]+/);
     await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Selections' })).toBeVisible();
+    await expect(page.getByText('Level', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Daily / weekly digest', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Streams', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Source preferences' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'View user digests' })).toBeVisible();

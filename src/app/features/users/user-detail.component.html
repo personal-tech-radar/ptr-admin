@@ -53,19 +53,8 @@
             <dd>{{ item.timezone ?? '—' }}</dd>
           </div>
           <div>
-            <dt>Level</dt>
-            <dd>{{ item.level ?? '—' }}</dd>
-          </div>
-          <div>
             <dt>GitHub</dt>
             <dd>{{ item.githubUrl ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>Daily / weekly digest</dt>
-            <dd>
-              {{ item.dailyDigestEnabled ? 'On' : 'Off' }} /
-              {{ item.weeklyDigestEnabled ? 'On' : 'Off' }}
-            </dd>
           </div>
         </dl>
       </section>
@@ -87,16 +76,6 @@
               <dt>Interests</dt>
               <dd>
                 @for (entry of selected.selectedInterests; track entry.id) {
-                  <span class="chip">{{ entry.name }}</span>
-                } @empty {
-                  —
-                }
-              </dd>
-            </div>
-            <div>
-              <dt>Streams</dt>
-              <dd>
-                @for (entry of selected.selectedStreams; track entry.id) {
                   <span class="chip">{{ entry.name }}</span>
                 } @empty {
                   —

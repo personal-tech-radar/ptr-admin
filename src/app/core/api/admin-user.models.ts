@@ -20,9 +20,6 @@ export interface AdminUser {
   displayName: string;
   githubUrl: string | null;
   timezone: string | null;
-  level: string | null;
-  dailyDigestEnabled: boolean;
-  weeklyDigestEnabled: boolean;
   emailVerifiedAt: string | null;
   onboardingCompletedAt: string | null;
   createdAt: string;
@@ -32,7 +29,6 @@ export interface AdminUserListItem extends AdminUser {
   periodActivity: UserActivity;
   selectedTechnologies: UserSelection[];
   selectedInterests: UserSelection[];
-  selectedStreams: UserSelection[];
 }
 export interface UserPage extends Page<AdminUserListItem> {
   activityWindow: { from: string; to: string; semantics: string };

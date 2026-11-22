@@ -112,8 +112,4 @@ export class UsersComponent {
       ].join(', ') || '—'
     );
   }
-
-  streamSelectionLabels(user: AdminUserListItem): string {
-    return user.selectedStreams.map((item) => item.name).join(', ') || '—';
-  }
 }
