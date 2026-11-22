@@ -41,10 +41,10 @@ export interface DigestItem {
   position: number;
   shortDescription: string | null;
   descriptionSource: 'stored_body' | 'unavailable';
-  /** Null or omitted on legacy digest rows created before direction classification. */
-  direction?: DigestDirection | null;
+  /** Null on legacy digest rows created before direction classification. */
+  direction: DigestDirection | null;
   /** Persisted provenance for whether the selected article came from a candidate source. */
-  isCandidate?: boolean | null;
+  isCandidate: boolean | null;
   scoreBreakdown: DigestScoreBreakdown | null;
 }
 export interface DigestDetail extends AdminDigest {

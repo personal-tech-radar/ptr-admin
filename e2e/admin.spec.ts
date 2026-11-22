@@ -429,6 +429,8 @@ test('digest detail renders an administrator preview and stored article descript
             position: 1,
             shortDescription: 'An LLM-written stored description.',
             descriptionSource: 'stored_body',
+            direction: null,
+            isCandidate: null,
             scoreBreakdown: {
               complexityMatch: 1,
               interestMatch: 2,
@@ -448,7 +450,11 @@ test('digest detail renders an administrator preview and stored article descript
   ).toBeVisible();
   await expect(page.getByText('An LLM-written stored description.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Legacy items' })).toBeVisible();
-  await expect(page.getByText('Not recorded for this legacy item')).toBeVisible();
+  await expect(page.getByText('Provenance unavailable for this item')).toBeVisible();
+  await expect(page.getByText('Not recorded for this legacy item')).toHaveCount(0);
+  await expect(
+    page.locator('section.digest-group[aria-labelledby="digest-group-legacy"]'),
+  ).toBeVisible();
   await expect(page.getByText(/predates persisted Discover\/Protect directions/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Stored article' })).toBeVisible();
   await expect(page.locator('.digest-article')).toContainText('Quality');

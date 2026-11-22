@@ -101,9 +101,9 @@
             </p>
           }
           <div class="digest-groups">
-            @for (group of groupedItems(); track group.title) {
-              <section class="digest-group" [attr.aria-labelledby]="'digest-group-' + group.title">
-                <h3 [id]="'digest-group-' + group.title">
+            @for (group of groupedItems(); track group.id) {
+              <section class="digest-group" [attr.aria-labelledby]="'digest-group-' + group.id">
+                <h3 [id]="'digest-group-' + group.id">
                   {{ group.title }} <span class="group-count">({{ group.items.length }})</span>
                 </h3>
                 <ol class="digest-articles">

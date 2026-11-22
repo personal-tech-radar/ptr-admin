@@ -35,16 +35,23 @@ export class DigestDetailComponent {
     const items = this.digest()?.items ?? [];
     return [
       {
+        id: 'discover',
         direction: 'discover' as const,
         title: 'Discover',
         items: items.filter((item) => item.direction === 'discover'),
       },
       {
+        id: 'protect',
         direction: 'protect' as const,
         title: 'Protect',
         items: items.filter((item) => item.direction === 'protect'),
       },
-      { direction: null, title: 'Legacy items', items: items.filter((item) => !item.direction) },
+      {
+        id: 'legacy',
+        direction: null,
+        title: 'Legacy items',
+        items: items.filter((item) => !item.direction),
+      },
     ].filter((group) => group.items.length);
   });
   readonly hasPersistedDirections = computed(() =>
@@ -58,7 +65,7 @@ export class DigestDetailComponent {
       ? 'Candidate source'
       : item.isCandidate === false
         ? 'Active source'
-        : 'Not recorded for this legacy item';
+        : 'Provenance unavailable for this item';
 
   constructor() {
     this.load();
