@@ -14,7 +14,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
-import { TaxonomyItem } from '../../core/api/admin-taxonomy.models';
+import { normalizeTaxonomyItem, TaxonomyItem } from '../../core/api/admin-taxonomy.models';
 import { SourceCoverage } from '../../core/api/admin-source.models';
 
 @Component({
@@ -55,8 +55,9 @@ export class TaxonomyDetailComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.options.update((items) => [...items, ...result.data]);
-          const found = result.data.find((entry) => entry.id === id);
+          const items = result.data.map(normalizeTaxonomyItem);
+          this.options.update((current) => [...current, ...items]);
+          const found = items.find((entry) => entry.id === id);
           if (found) {
             this.item.set(found);
             this.loadCoverage(id);

@@ -25,6 +25,8 @@ import {
   SourceCandidate,
   SourceDetail,
   SourcePage,
+  SourceCoverage,
+  SourcePromotionEvidence,
 } from './admin-source.models';
 
 export interface Page<T> {
@@ -136,6 +138,17 @@ export class AdminApiService {
   }
   discoverSources(id: string) {
     return this.http.post(this.url(`/admin/technology-interests/${id}/discover-sources`), {});
+  }
+  sourceCoverage(q: Record<string, unknown>) {
+    return this.http.get<Page<SourceCoverage>>(this.url('/admin/source-coverage'), {
+      params: this.params(q),
+    });
+  }
+  promotionEvidence(q: Record<string, unknown>) {
+    return this.http.get<Page<SourcePromotionEvidence>>(
+      this.url('/admin/source-coverage/promotion-evidence'),
+      { params: this.params(q) },
+    );
   }
   streams() {
     return this.http.get<Stream[]>(this.url('/admin/content-streams'), {

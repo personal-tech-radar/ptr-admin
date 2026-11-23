@@ -326,6 +326,54 @@ test('taxonomy topics, streams, topic coverage, and confirmed source discovery',
   expect(browserErrors).toEqual([]);
 });
 
+test('source maturity, health, promotion evidence, and discovered coverage are non-empty', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto('/sources');
+  const evidenceSourceRow = page.locator('tbody tr').filter({ hasText: 'M6 Candidate' }).first();
+  await expect(evidenceSourceRow).toHaveCount(1);
+  await expect(evidenceSourceRow.locator('td').nth(0)).toContainText('3/3 Daily publications');
+  await expect(evidenceSourceRow.locator('td').nth(0)).toContainText('active');
+  await expect(evidenceSourceRow.locator('td').nth(1)).toHaveText(/active|degraded|disabled/);
+
+  const token = await page.evaluate(() => localStorage.getItem('ptr-admin-token'));
+  const evidence = (await (
+    await page.request.get(
+      'http://localhost:3300/admin/source-coverage/promotion-evidence?page=1&limit=100',
+      { headers: { Authorization: `Bearer ${token ?? ''}` } },
+    )
+  ).json()) as {
+    data: { articleTitle: string; provenance: string; promotionProgress: number }[];
+  };
+  expect(evidence.data.length).toBeGreaterThan(0);
+  expect(evidence.data[0].articleTitle).not.toBe('');
+  expect(evidence.data[0].provenance).toBe('scheduled_daily');
+  expect(evidence.data[0].promotionProgress).toBeGreaterThan(0);
+
+  await page.goto('/taxonomy?kind=interest');
+  await expect(page.getByRole('heading', { name: 'Taxonomy' })).toBeVisible();
+  const interestRow = page.locator('tbody tr').first();
+  await expect(interestRow).toHaveCount(1);
+  await interestRow.locator('td').nth(1).click();
+  await expect(
+    page.getByRole('heading', { name: 'Discovered and observed associations' }),
+  ).toBeVisible();
+  const topicId = new URL(page.url()).pathname.split('/').pop();
+  const coverage = (await (
+    await page.request.get(
+      `http://localhost:3300/admin/source-coverage?technologyInterestId=${topicId}&page=1&limit=100`,
+      { headers: { Authorization: `Bearer ${token ?? ''}` } },
+    )
+  ).json()) as {
+    data: { origin: string | null; observationCount: number; streamKey: string | null }[];
+  };
+  expect(coverage.data.length).toBeGreaterThan(0);
+  expect(coverage.data[0].origin).toBe('technology');
+  expect(coverage.data[0].observationCount).toBe(0);
+  expect(coverage.data[0].streamKey).toBeNull();
+});
+
 test('queues show real counts and URL-filterable jobs', async ({ page }) => {
   const browserErrors: string[] = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));

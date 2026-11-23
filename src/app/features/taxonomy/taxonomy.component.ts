@@ -14,7 +14,11 @@ import { EMPTY, Observable, catchError, switchMap } from 'rxjs';
 import { AdminApiService, Stream } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
-import { TaxonomyItem, TaxonomyPage } from '../../core/api/admin-taxonomy.models';
+import {
+  normalizeTaxonomyItem,
+  TaxonomyItem,
+  TaxonomyPage,
+} from '../../core/api/admin-taxonomy.models';
 import { TableRowLinkDirective } from '../../shared/directives/table-row-link.directive';
 
 type Tab = 'technologies' | 'streams';
@@ -85,7 +89,7 @@ export class TaxonomyComponent {
           this.total.set(result.length);
           this.totalPages.set(1);
         } else {
-          this.taxonomy.set(result.data);
+          this.taxonomy.set(result.data.map(normalizeTaxonomyItem));
           this.total.set(result.meta.total);
           this.totalPages.set(Math.max(1, result.meta.totalPages));
         }

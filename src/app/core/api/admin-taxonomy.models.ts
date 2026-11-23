@@ -29,3 +29,17 @@ export interface CreateTaxonomyResponse {
 }
 export type TaxonomyPage = Page<TaxonomyItem>;
 export type TaxonomyCoverage = SourceCoverage;
+
+const emptyCoverage = (): CoverageCounts => ({ active: 0, degraded: 0, disabled: 0 });
+
+export function normalizeTaxonomyItem(item: TaxonomyItem): TaxonomyItem {
+  return {
+    ...item,
+    aliases: item.aliases ?? [],
+    relatedStreams: (item.relatedStreams ?? []).map((stream) => ({
+      ...stream,
+      coverage: { ...emptyCoverage(), ...(stream.coverage ?? {}) },
+    })),
+    coverage: { ...emptyCoverage(), ...(item.coverage ?? {}) },
+  };
+}
