@@ -123,15 +123,6 @@
       </select>
     </label>
     <label
-      >Stream
-      <select name="streamId" [(ngModel)]="filters['streamId']">
-        <option value="">All</option>
-        @for (item of streamOptions(); track item.id) {
-          <option [value]="item.id">{{ item.name }}</option>
-        }
-      </select>
-    </label>
-    <label
       >Created from (UTC)<input
         name="createdFrom"
         [(ngModel)]="filters['createdFrom']"
@@ -244,7 +235,7 @@
                 <th>URL / domain</th>
                 <th>Origin</th>
                 <th>Expected / detected type</th>
-                <th>Technology / stream</th>
+                <th>Technology / interest</th>
                 <th>Activated source</th>
                 <th>Rejection reason</th>
                 <th>Created</th>
@@ -274,8 +265,7 @@
                     {{ candidate.expectedSourceType || '—' }} / {{ candidate.detectedType || '—' }}
                   </td>
                   <td>
-                    {{ candidate.technologyInterestName || '—' }} /
-                    {{ candidate.contentStreamName || '—' }}
+                    {{ candidate.technologyInterestName || '—' }}
                   </td>
                   <td>
                     @if (candidate.activatedSourceId) {

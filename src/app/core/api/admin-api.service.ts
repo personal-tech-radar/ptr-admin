@@ -4,7 +4,7 @@ import { APP_CONFIG } from '../config/app-config';
 import { AdminPeriod, DashboardOverview } from './admin-dashboard.models';
 import { ArticleDetail, ArticlePage } from './admin-article.models';
 import { CreateTaxonomyResponse, TaxonomyItem, TaxonomyPage } from './admin-taxonomy.models';
-import { AdminJob, JobPage, QueueSummary } from './admin-job.models';
+import { AdminJob, JobPage, QueueSummaryMap } from './admin-job.models';
 import { AdminDigest, DigestDetail, DigestPage } from './admin-digest.models';
 import {
   AdminUser,
@@ -39,14 +39,6 @@ export interface AdministratorPage {
   page: number;
   limit: number;
 }
-export interface Stream {
-  id: string;
-  key: string;
-  name: string;
-  description?: string;
-  sortOrder: number;
-  enabled: boolean;
-}
 export interface Administrator {
   id: string;
   email: string;
@@ -74,7 +66,7 @@ export class AdminApiService {
     });
     return p;
   }
-  dashboard(period: AdminPeriod) {
+  dashboard(period: AdminPeriod = '24h') {
     return this.http.get<DashboardOverview>(this.url('/admin/dashboard/overview'), {
       params: this.params({ period }),
     });
@@ -150,14 +142,6 @@ export class AdminApiService {
       { params: this.params(q) },
     );
   }
-  streams() {
-    return this.http.get<Stream[]>(this.url('/admin/content-streams'), {
-      params: this.params({ includeDisabled: true }),
-    });
-  }
-  updateStream(id: string, body: unknown) {
-    return this.http.patch<Stream>(this.url(`/admin/content-streams/${id}`), body);
-  }
   users(q: Record<string, unknown>) {
     return this.http.get<UserPage>(this.url('/admin/users'), { params: this.params(q) });
   }
@@ -204,7 +188,7 @@ export class AdminApiService {
     return this.http.post(this.url(`/admin/digests/${id}/resend`), {});
   }
   queueSummary() {
-    return this.http.get<QueueSummary[]>(this.url('/admin/jobs/summary'));
+    return this.http.get<QueueSummaryMap>(this.url('/admin/jobs/summary'));
   }
   jobs(q: Record<string, unknown>) {
     return this.http.get<JobPage>(this.url('/admin/jobs'), { params: this.params(q) });

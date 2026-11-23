@@ -11,8 +11,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { EMPTY, Observable, catchError, forkJoin, switchMap } from 'rxjs';
-import { AdminApiService, Page, Stream } from '../../core/api/admin-api.service';
+import { EMPTY, Observable, catchError, switchMap } from 'rxjs';
+import { AdminApiService, Page } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
 import { AdminPeriod } from '../../core/api/admin-dashboard.models';
@@ -39,7 +39,6 @@ const sourceFilterKeys = [
   'createdFrom',
   'createdTo',
   'technologyInterestId',
-  'streamId',
   'period',
 ];
 const candidateFilterKeys = [
@@ -48,7 +47,6 @@ const candidateFilterKeys = [
   'expectedSourceType',
   'detectedType',
   'technologyInterestId',
-  'streamId',
   'createdFrom',
   'createdTo',
 ];
@@ -82,7 +80,6 @@ export class SourcesComponent {
   readonly submitting = signal(false);
   readonly createError = signal('');
   readonly taxonomyOptions = signal<TaxonomyItem[]>([]);
-  readonly streamOptions = signal<Stream[]>([]);
   filters: SourceFilters = {};
   createForm: CreateSource = {
     name: '',
@@ -100,12 +97,12 @@ export class SourcesComponent {
   ];
 
   constructor() {
-    forkJoin({ taxonomy: this.api.taxonomy({ page: 1, limit: 100 }), streams: this.api.streams() })
+    this.api
+      .taxonomy({ page: 1, limit: 100 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ taxonomy, streams }) => {
+        next: (taxonomy) => {
           this.taxonomyOptions.set(taxonomy.data);
-          this.streamOptions.set(streams);
         },
         error: (error: unknown) =>
           this.filterOptionsError.set(

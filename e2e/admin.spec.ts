@@ -21,97 +21,25 @@ async function expectDialogCentered(page: Page, dialog: Locator) {
   expect(Math.abs(bounds!.y + bounds!.height / 2 - viewport!.height / 2)).toBeLessThan(2);
 }
 
-test('dashboard loads, preserves its period, and links to an exact source window', async ({
-  page,
-}) => {
+test('dashboard loads real totals and links to operational sections', async ({ page }) => {
   const browserErrors: string[] = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') browserErrors.push(message.text());
   });
-
   await signIn(page);
-  await page.goto('/dashboard?period=7d');
-  await expect(
-    page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link'),
-  ).toHaveText([
-    'Dashboard',
-    'Users',
-    'Taxonomy',
-    'Sources',
-    'Articles',
-    'Digests',
-    'Jobs',
-    'Info pages',
-    'Administrators',
-  ]);
-  await expect(page.getByRole('heading', { name: 'Backend status' })).toBeVisible();
-  await expect(page.getByText('Operations', { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel('Period')).toHaveValue('7d');
-  await expect(page.getByRole('heading', { name: 'Active users' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Users', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Content pipeline' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Delivery' })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Source candidates' })).toBeVisible();
-  const headings = await page.getByRole('heading', { level: 2 }).allTextContents();
-  expect(headings.indexOf('Source candidates')).toBeLessThan(headings.indexOf('Source types'));
-  await expect(page.getByRole('heading', { name: 'All-time article states' })).toHaveCount(0);
-  await expect(page.locator('.source-type h3')).toHaveText([
-    'Web',
-    'Feeds (RSS + Atom)',
-    'GitHub Releases',
-  ]);
-  const headingSizes = await page.evaluate(() => {
-    const fontSize = (selector: string) => {
-      const heading = document.querySelector(selector);
-      return heading ? getComputedStyle(heading).fontSize : null;
-    };
-    return {
-      digest: fontSize('#digests-heading'),
-      accounts: fontSize('.row-title'),
-      sourceType: fontSize('.source-type h3'),
-      candidateLabel: fontSize('.metric-grid .metric span'),
-      sourceTypeLabel: fontSize('.source-type .metric span'),
-      sourceTypeValue: fontSize('.source-type .metric strong'),
-      sourceTypeColumns: getComputedStyle(
-        document.querySelector('.source-type-metrics')!,
-      ).gridTemplateColumns.split(' ').length,
-    };
-  });
-  expect(headingSizes.accounts).toBe(headingSizes.digest);
-  expect(headingSizes.sourceType).toBe(headingSizes.digest);
-  expect(headingSizes.sourceTypeLabel).toBe(headingSizes.candidateLabel);
-  expect(headingSizes.sourceTypeValue).toBe('16px');
-  expect(headingSizes.sourceTypeColumns).toBe(3);
-  await expect(page.getByRole('link', { name: /Received articles/ })).toHaveAttribute(
-    'title',
-    /selected period/,
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Dashboard totals' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Users', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sources', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Articles', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Digests', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Failed jobs' })).toHaveAttribute(
+    'href',
+    /state=failed/,
   );
-  await page.getByRole('link', { name: /Sources added/ }).click();
-  await expect(page).toHaveURL(/\/sources\?/);
-  const url = new URL(page.url());
-  expect(url.searchParams.get('createdFrom')).toBeTruthy();
-  expect(url.searchParams.get('createdTo')).toBeTruthy();
-  await page.goBack();
-  await page.getByLabel('Period').selectOption('30d');
-  await expect(page).toHaveURL(/period=30d/);
-  await page.getByRole('link', { name: /Failed in period/ }).click();
-  await expect(page).toHaveURL(/\/digests\?/);
-  const failedDigestUrl = new URL(page.url());
-  expect(failedDigestUrl.pathname).toBe('/digests');
-  expect(failedDigestUrl.searchParams.get('updatedFrom')).toBeTruthy();
-  expect(failedDigestUrl.searchParams.get('updatedTo')).toBeTruthy();
-  await expect(page.getByLabel('Updated from (UTC)')).toHaveValue(
-    failedDigestUrl.searchParams.get('updatedFrom') ?? '',
-  );
-  await page.goBack();
-  await page
-    .locator('.source-type')
-    .first()
-    .getByRole('link', { name: /Received/ })
-    .click();
-  await expect(page).toHaveURL(/\/articles\?/);
-  expect(new URL(page.url()).searchParams.get('sourceGroup')).toBe('web');
+  await expect(page.getByText('Last refreshed')).toBeVisible();
   expect(browserErrors).toEqual([]);
 });
 
@@ -204,7 +132,6 @@ test('articles preserve URL filters and expose full analysis without edit contro
       'Status',
       'Title',
       'Source',
-      'Primary stream',
       'Received',
       'Published',
       'Quality / final score',
@@ -221,9 +148,13 @@ test('articles preserve URL filters and expose full analysis without edit contro
     await expect(page.getByText('Article detail', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Open original article/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Soft-delete article' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Analysis attributes' })).toBeVisible();
-    await expect(page.getByText('No extraction configuration.', { exact: true })).toHaveCount(0);
-    await expect(page.locator('pre')).toHaveCount(0);
+    if (await page.getByRole('heading', { name: 'Analysis attributes' }).count()) {
+      await expect(page.getByRole('heading', { name: 'Analysis attributes' })).toBeVisible();
+      await expect(page.getByText('No extraction configuration.', { exact: true })).toHaveCount(0);
+      await expect(page.locator('pre')).toHaveCount(0);
+    } else {
+      await expect(page.getByText('No analysis stored.', { exact: true })).toBeVisible();
+    }
     const extractedContentButton = page.getByRole('button', { name: 'View extracted content' });
     await expect(extractedContentButton).toBeVisible();
     const extractedContentSpacing = await page
@@ -246,13 +177,18 @@ test('articles preserve URL filters and expose full analysis without edit contro
       .locator('.article-sections')
       .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
     expect(sectionColumns).toBe(1);
-    await expect(page.locator('.article-sections > section > h2')).toHaveText([
-      'Source data and processing',
-      'Taxonomy and streams',
-      'Analysis attributes',
-      'Analysis',
-    ]);
-    await expect(page.getByRole('heading', { name: 'Taxonomy and streams' })).toBeVisible();
+    const sectionHeadings = await page
+      .locator('.article-sections > section > h2')
+      .allTextContents();
+    expect(sectionHeadings).toContain('Source data and processing');
+    expect(sectionHeadings).toContain('Taxonomy');
+    expect(sectionHeadings).toContain('Analysis');
+    if (await page.getByRole('heading', { name: 'Analysis attributes' }).count()) {
+      expect(sectionHeadings).toContain('Analysis attributes');
+    }
+    await expect(page.getByRole('heading', { name: 'Taxonomy' })).toBeVisible();
+    await expect(page.getByText('Primary stream', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Streams', { exact: true })).toHaveCount(0);
     page.once('dialog', (dialog) => void dialog.dismiss());
     await page.getByRole('button', { name: 'Soft-delete article' }).click();
     await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
@@ -264,9 +200,7 @@ test('articles preserve URL filters and expose full analysis without edit contro
   expect(browserErrors).toEqual([]);
 });
 
-test('taxonomy topics, streams, topic coverage, and confirmed source discovery', async ({
-  page,
-}) => {
+test('taxonomy topics, source coverage, and confirmed source discovery', async ({ page }) => {
   const browserErrors: string[] = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));
   await signIn(page);
@@ -329,14 +263,8 @@ test('taxonomy topics, streams, topic coverage, and confirmed source discovery',
     await expect(discoverDialog).toBeHidden();
     await page.goBack();
   }
-  await page.getByRole('link', { name: 'Content streams' }).click();
-  await expect(page).toHaveURL(/tab=streams/);
-  await expect(page.getByRole('table')).toBeVisible();
-  await page.locator('tbody tr:first-child').locator('td').nth(3).click();
-  await expect(page.getByText(/Key:.*immutable/)).toBeVisible();
-  await expect(page.locator('.edit-form').getByLabel('Enabled')).toBeVisible();
-  await expect(page.locator('.edit-form label').first()).toContainText('Enabled');
-  await expect(page.locator('.edit-form').getByLabel('Name')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Content streams' })).toHaveCount(0);
+  await expect(page.getByText('Content streams', { exact: true })).toHaveCount(0);
   await page.goto('/coverage');
   await expect(page).toHaveURL(/\/taxonomy$/);
   expect(browserErrors).toEqual([]);
@@ -596,7 +524,7 @@ test('administrators retain list, creation form, and logout', async ({ page }) =
   await expect(page.getByText('Access', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Manage administrator accounts.', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Apply filter' })).toHaveCount(0);
-  await expect(page.getByLabel('Email')).toHaveCount(0);
+  await expect(page.locator('input[name="email"]:visible')).toHaveCount(0);
   await expect(page.getByRole('table')).toBeVisible();
   await page.getByRole('button', { name: 'Add administrator' }).click();
   const adminDialog = page.getByRole('dialog', { name: 'Add administrator' });

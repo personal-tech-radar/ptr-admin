@@ -41,7 +41,7 @@
       <h2 id="topic-coverage-heading">Source coverage</h2>
       <p class="muted">
         Counts are distinct sources linked to this {{ topic.kind }}. Overall totals count each
-        source once; a source can appear under more than one stream.
+        source once.
       </p>
       <div class="coverage-summary" aria-label="Overall source coverage">
         <div>
@@ -54,40 +54,6 @@
           <span>Disabled sources</span><strong>{{ topic.coverage.disabled }}</strong>
         </div>
       </div>
-      @if (topic.relatedStreams.length) {
-        <div class="table-wrap stream-coverage">
-          <table>
-            <caption>
-              Source counts for each associated content stream. A source may be counted in multiple
-              streams.
-            </caption>
-            <thead>
-              <tr>
-                <th>Content stream</th>
-                <th>Active sources</th>
-                <th>Degraded sources</th>
-                <th>Disabled sources</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (stream of topic.relatedStreams; track stream.id) {
-                <tr>
-                  <td>
-                    <a
-                      [routerLink]="['/sources']"
-                      [queryParams]="{ technologyInterestId: topic.id, streamId: stream.id }"
-                      >{{ stream.name }}</a
-                    >
-                  </td>
-                  <td>{{ stream.coverage.active }}</td>
-                  <td>{{ stream.coverage.degraded }}</td>
-                  <td>{{ stream.coverage.disabled }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
     </section>
 
     <section
@@ -107,11 +73,11 @@
       } @else if (coverage().length === 0) {
         <p class="muted">No discovered source associations.</p>
       } @else {
-        <div class="table-wrap stream-coverage">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Stream</th>
+                <th>Association</th>
                 <th>Discovered</th>
                 <th>Observed sources</th>
                 <th>Operational coverage</th>
@@ -119,9 +85,9 @@
               </tr>
             </thead>
             <tbody>
-              @for (row of coverage(); track row.streamId || row.technologyInterestId) {
+              @for (row of coverage(); track row.technologyInterestId + (row.origin || '')) {
                 <tr>
-                  <td>{{ row.streamKey || 'Taxonomy-only association' }}</td>
+                  <td>Taxonomy source association</td>
                   <td>
                     {{ row.discoveredAt ? (row.discoveredAt | date: 'medium') : '—'
                     }}<br /><small>{{ row.origin || '—' }}</small>

@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, forkJoin, switchMap } from 'rxjs';
-import { AdminApiService, Stream } from '../../core/api/admin-api.service';
+import { AdminApiService } from '../../core/api/admin-api.service';
 import { AdminArticle } from '../../core/api/admin-article.models';
 import { apiError } from '../../core/api/api-error';
 import { AdminSource } from '../../core/api/admin-source.models';
@@ -18,7 +18,6 @@ const filterKeys = [
   'sourceType',
   'sourceGroup',
   'technologyInterestId',
-  'streamId',
   'receivedFrom',
   'receivedTo',
   'publishedFrom',
@@ -40,7 +39,6 @@ export class ArticlesComponent {
   readonly articles = signal<AdminArticle[]>([]);
   readonly sources = signal<AdminSource[]>([]);
   readonly taxonomy = signal<TaxonomyItem[]>([]);
-  readonly streams = signal<Stream[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly filterOptionsError = signal('');
@@ -53,14 +51,12 @@ export class ArticlesComponent {
     forkJoin({
       sources: this.api.sources({ page: 1, limit: 100 }),
       taxonomy: this.api.taxonomy({ page: 1, limit: 100 }),
-      streams: this.api.streams(),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ sources, taxonomy, streams }) => {
+        next: ({ sources, taxonomy }) => {
           this.sources.set(sources.data);
           this.taxonomy.set(taxonomy.data);
-          this.streams.set(streams);
         },
         error: (error: unknown) =>
           this.filterOptionsError.set(

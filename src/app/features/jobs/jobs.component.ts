@@ -5,7 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
-import { AdminJob, QueueSummary, jobReferencePath } from '../../core/api/admin-job.models';
+import {
+  AdminJob,
+  QueueName,
+  QueueSummaryMap,
+  jobReferencePath,
+} from '../../core/api/admin-job.models';
 import { apiError } from '../../core/api/api-error';
 import { TableRowLinkDirective } from '../../shared/directives/table-row-link.directive';
 
@@ -21,7 +26,14 @@ export class JobsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  readonly summary = signal<QueueSummary[]>([]);
+  readonly summary = signal<QueueSummaryMap>({});
+  readonly queueNames: QueueName[] = [
+    'feed-fetch',
+    'article-analysis',
+    'digest',
+    'web-source-browser-fetch',
+    'taxonomy-source-discovery',
+  ];
   readonly jobs = signal<AdminJob[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');

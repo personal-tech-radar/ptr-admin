@@ -47,14 +47,6 @@
       </select></label
     >
     <label
-      >Stream<select name="streamId" [(ngModel)]="filters['streamId']">
-        <option value="">All streams</option>
-        @for (stream of streams(); track stream.id) {
-          <option [value]="stream.id">{{ stream.name }}</option>
-        }
-      </select></label
-    >
-    <label
       >Received from (UTC)<input
         name="receivedFrom"
         placeholder="YYYY-MM-DD or ISO time"
@@ -99,7 +91,6 @@
               <th>Status</th>
               <th>Title</th>
               <th>Source</th>
-              <th>Primary stream</th>
               <th>Received</th>
               <th>Published</th>
               <th>Quality / final score</th>
@@ -123,7 +114,6 @@
                   <a [routerLink]="['/articles', article.id]">{{ article.title }}</a>
                 </td>
                 <td>{{ article.source?.name ?? 'Unknown source' }}</td>
-                <td>{{ article.primaryStream?.name ?? '—' }}</td>
                 <td>{{ article.createdAt | date: 'medium' }}</td>
                 <td>{{ article.publishedAt ? (article.publishedAt | date: 'medium') : '—' }}</td>
                 <td>{{ article.qualityScore ?? '—' }} / {{ article.finalScore ?? '—' }}</td>

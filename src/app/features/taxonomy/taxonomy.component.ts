@@ -10,18 +10,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { EMPTY, Observable, catchError, switchMap } from 'rxjs';
-import { AdminApiService, Stream } from '../../core/api/admin-api.service';
+import { EMPTY, catchError, switchMap } from 'rxjs';
+import { AdminApiService } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
-import {
-  normalizeTaxonomyItem,
-  TaxonomyItem,
-  TaxonomyPage,
-} from '../../core/api/admin-taxonomy.models';
+import { normalizeTaxonomyItem, TaxonomyItem } from '../../core/api/admin-taxonomy.models';
 import { TableRowLinkDirective } from '../../shared/directives/table-row-link.directive';
-
-type Tab = 'technologies' | 'streams';
 
 @Component({
   selector: 'app-taxonomy',
@@ -37,9 +31,7 @@ export class TaxonomyComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toasts = inject(ToastService);
   private readonly createDialog = viewChild<ElementRef<HTMLDialogElement>>('createDialog');
-  readonly tab = signal<Tab>('technologies');
   readonly taxonomy = signal<TaxonomyItem[]>([]);
-  readonly streams = signal<Stream[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly createError = signal('');
@@ -47,8 +39,6 @@ export class TaxonomyComponent {
   readonly page = signal(1);
   readonly totalPages = signal(1);
   readonly total = signal(0);
-  readonly editingStream = signal<Stream | null>(null);
-  readonly editForm = { name: '', description: '', sortOrder: 0, enabled: true };
   readonly createForm: { name: string; kind: 'technology' | 'interest' } = {
     name: '',
     kind: 'technology',
@@ -59,10 +49,8 @@ export class TaxonomyComponent {
     this.route.queryParamMap
       .pipe(
         switchMap((params) => {
-          const tab: Tab = params.get('tab') === 'streams' ? 'streams' : 'technologies';
-          this.tab.set(tab);
           this.page.set(Math.max(1, Number(params.get('page')) || 1));
-          const keys = tab === 'technologies' ? ['q', 'kind'] : [];
+          const keys = ['q', 'kind'];
           this.filters = Object.fromEntries(keys.map((key) => [key, params.get(key) ?? '']));
           this.loading.set(true);
           this.error.set('');
@@ -71,9 +59,7 @@ export class TaxonomyComponent {
             const value = params.get(key);
             if (value) query[key] = value;
           }
-          const request: Observable<Stream[] | TaxonomyPage> =
-            tab === 'streams' ? this.api.streams() : this.api.taxonomy(query);
-          return request.pipe(
+          return this.api.taxonomy(query).pipe(
             catchError((error: unknown) => {
               this.loading.set(false);
               this.error.set(apiError(error, 'Taxonomy data could not be loaded.'));
@@ -84,15 +70,9 @@ export class TaxonomyComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((result) => {
-        if (Array.isArray(result)) {
-          this.streams.set(result);
-          this.total.set(result.length);
-          this.totalPages.set(1);
-        } else {
-          this.taxonomy.set(result.data.map(normalizeTaxonomyItem));
-          this.total.set(result.meta.total);
-          this.totalPages.set(Math.max(1, result.meta.totalPages));
-        }
+        this.taxonomy.set(result.data.map(normalizeTaxonomyItem));
+        this.total.set(result.meta.total);
+        this.totalPages.set(Math.max(1, result.meta.totalPages));
         this.loading.set(false);
       });
   }
@@ -142,52 +122,6 @@ export class TaxonomyComponent {
         error: (error: unknown) => {
           this.pending.set(false);
           this.createError.set(apiError(error, 'Topic could not be created.'));
-        },
-      });
-  }
-
-  startEdit(stream: Stream) {
-    this.editingStream.set(stream);
-    Object.assign(this.editForm, {
-      name: stream.name,
-      description: stream.description ?? '',
-      sortOrder: stream.sortOrder,
-      enabled: stream.enabled,
-    });
-  }
-
-  editStreamFromRow(event: MouseEvent, stream: Stream) {
-    const target = event.target;
-    if (target instanceof Element && target.closest('a, button, input, select, textarea')) return;
-    this.startEdit(stream);
-  }
-
-  editStreamFromKey(event: Event, stream: Stream) {
-    if (event.target !== event.currentTarget) return;
-    event.preventDefault();
-    this.startEdit(stream);
-  }
-
-  saveStream() {
-    const item = this.editingStream();
-    if (!item || this.pending()) return;
-    this.pending.set(true);
-    this.error.set('');
-    this.api
-      .updateStream(item.id, { ...this.editForm })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (updated) => {
-          this.streams.update((items) =>
-            items.map((entry) => (entry.id === updated.id ? updated : entry)),
-          );
-          this.editingStream.set(null);
-          this.pending.set(false);
-          this.toasts.success('Stream updated.');
-        },
-        error: (error: unknown) => {
-          this.pending.set(false);
-          this.error.set(apiError(error, 'Stream could not be updated.'));
         },
       });
   }

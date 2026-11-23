@@ -150,7 +150,7 @@
         >
       </section>
       <section class="panel detail-section">
-        <h2>Taxonomy and streams</h2>
+        <h2>Taxonomy associations</h2>
         <h3>Technologies</h3>
         <ul>
           @for (entry of item.associatedTechnologies; track entry.id) {
@@ -165,14 +165,6 @@
             <li>{{ entry.name }}</li>
           } @empty {
             <li>No interests</li>
-          }
-        </ul>
-        <h3>Streams</h3>
-        <ul>
-          @for (entry of item.associatedStreams; track entry.id) {
-            <li>{{ entry.key }}</li>
-          } @empty {
-            <li>No streams</li>
           }
         </ul>
       </section>
