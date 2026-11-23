@@ -118,82 +118,144 @@ test('sources and candidates preserve filters and open full details', async ({ p
   expect(browserErrors).toEqual([]);
 });
 
-test('articles preserve URL filters and expose full analysis without edit controls', async ({
-  page,
-}) => {
+test('articles expose every populated analysis attribute from the live API', async ({ page }) => {
   const browserErrors: string[] = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));
   await signIn(page);
   await page.goto('/articles?status=analyzed');
   await expect(page.getByRole('heading', { name: 'Articles' })).toBeVisible();
   await expect(page.getByLabel('Status')).toHaveValue('analyzed');
-  await expect(page.getByRole('table').or(page.getByText('No articles found.'))).toBeVisible();
-  if (await page.getByRole('table').count()) {
-    await expect(page.getByRole('columnheader')).toHaveText([
-      'Status',
-      'Title',
-      'Source',
-      'Received',
-      'Published',
-      'Quality / final score',
-    ]);
+  const token = await page.evaluate(() => localStorage.getItem('ptr-admin-token'));
+  expect(token).toBeTruthy();
+  const apiBaseUrl = process.env['PLAYWRIGHT_API_BASE_URL'] ?? 'http://localhost:3300';
+  const authorization = { Authorization: `Bearer ${token}` };
+  const listResponse = await page.request.get(
+    `${apiBaseUrl}/admin/articles?status=analyzed&page=1&limit=100`,
+    { headers: authorization },
+  );
+  expect(listResponse.status()).toBe(200);
+  const list = (await listResponse.json()) as { data: { id: string; title: string }[] };
+  const fixture = list.data.find(
+    (article) => article.title === 'Node.js — Weekly Update - Jun 12th, 2015',
+  );
+  expect(fixture).toBeDefined();
+
+  const detailResponse = await page.request.get(`${apiBaseUrl}/admin/articles/${fixture!.id}`, {
+    headers: authorization,
+  });
+  expect(detailResponse.status()).toBe(200);
+  const detail = (await detailResponse.json()) as {
+    title: string;
+    analysis: Record<string, unknown> | null;
+  };
+  expect(detail.title).toBe(fixture!.title);
+  expect(detail.analysis).not.toBeNull();
+  const analysis = detail.analysis!;
+
+  await page.goto(`/articles/${fixture!.id}`);
+  await expect(page.getByRole('heading', { name: detail.title })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Source data and processing' })).toBeVisible();
+  await expect(page.getByText('Feed summary', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.article-sections > .panel:first-child dd dl')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Analysis', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Analysis attributes' })).toBeVisible();
+  await expect(page.getByText('No extraction configuration.', { exact: true })).toHaveCount(0);
+  await expect(page.locator('pre')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Soft-delete article' })).toBeVisible();
+
+  const analysisField = (label: string) =>
+    page.locator('.analysis-panel dt', { hasText: label }).locator('..');
+  const attributeField = (label: string) =>
+    page.locator('.analysis-attributes > dl dt', { hasText: label }).locator('..');
+  const display = (value: unknown) =>
+    value === null || value === undefined
+      ? '—'
+      : typeof value === 'boolean'
+        ? value
+          ? 'Yes'
+          : 'No'
+        : typeof value === 'string' || typeof value === 'number'
+          ? String(value)
+          : JSON.stringify(value);
+
+  for (const [field, label] of [
+    ['preScreenIsRelevant', 'Pre-screen relevant'],
+    ['preScreenReason', 'Pre-screen reason'],
+    ['shortSummary', 'Short summary'],
+    ['longSummary', 'Long summary'],
+    ['whyItMatters', 'Why it matters'],
+    ['practicalValue', 'Practical value'],
+  ] as const) {
+    expect(analysis[field]).not.toBeNull();
+    await expect(analysisField(label)).toContainText(display(analysis[field]));
   }
-  const articleRow = page.locator('tbody tr').first();
-  if (await articleRow.count()) {
-    await expect(page.getByRole('columnheader').first()).toHaveText('Status');
-    await articleRow.locator('td').nth(1).click();
-    await expect(page.getByRole('heading', { name: 'Source data and processing' })).toBeVisible();
-    await expect(page.getByText('Feed summary', { exact: true })).toHaveCount(0);
-    await expect(page.locator('.article-sections > .panel:first-child dd dl')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
-    await expect(page.getByText('Article detail', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: /Open original article/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Soft-delete article' })).toBeVisible();
-    if (await page.getByRole('heading', { name: 'Analysis attributes' }).count()) {
-      await expect(page.getByRole('heading', { name: 'Analysis attributes' })).toBeVisible();
-      await expect(page.getByText('No extraction configuration.', { exact: true })).toHaveCount(0);
-      await expect(page.locator('pre')).toHaveCount(0);
-    } else {
-      await expect(page.getByText('No analysis stored.', { exact: true })).toBeVisible();
-    }
-    const extractedContentButton = page.getByRole('button', { name: 'View extracted content' });
-    await expect(extractedContentButton).toBeVisible();
-    const extractedContentSpacing = await page
-      .locator('.extracted-content-control')
-      .evaluate((element) => {
-        const styles = getComputedStyle(element);
-        return { marginTop: styles.marginTop, paddingTop: styles.paddingTop };
-      });
-    expect(extractedContentSpacing).toEqual({ marginTop: '18px', paddingTop: '16px' });
-    const extractedContentDialog = page.getByRole('dialog', { name: 'Extracted content' });
-    await expect(extractedContentDialog).toBeHidden();
-    await extractedContentButton.click();
-    await expect(extractedContentDialog).toBeVisible();
-    await expectDialogCentered(page, extractedContentDialog);
-    await expect(extractedContentDialog.locator('.raw-content')).not.toContainText(/<[^>]+>/);
-    await extractedContentDialog.getByRole('button', { name: 'Close' }).click();
-    await expect(extractedContentDialog).toBeHidden();
-    await expect(extractedContentButton).toBeFocused();
-    const sectionColumns = await page
-      .locator('.article-sections')
-      .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
-    expect(sectionColumns).toBe(1);
-    const sectionHeadings = await page
-      .locator('.article-sections > section > h2')
-      .allTextContents();
-    expect(sectionHeadings).toContain('Source data and processing');
-    expect(sectionHeadings).toContain('Taxonomy');
-    expect(sectionHeadings).toContain('Analysis');
-    if (await page.getByRole('heading', { name: 'Analysis attributes' }).count()) {
-      expect(sectionHeadings).toContain('Analysis attributes');
-    }
-    await expect(page.getByRole('heading', { name: 'Taxonomy' })).toBeVisible();
-    await expect(page.getByText('Primary stream', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Streams', { exact: true })).toHaveCount(0);
-    page.once('dialog', (dialog) => void dialog.dismiss());
-    await page.getByRole('button', { name: 'Soft-delete article' }).click();
-    await expect(page.getByRole('heading', { name: 'Analysis' })).toBeVisible();
+  for (const [field, label] of [
+    ['preScreenAt', 'Pre-screened'],
+    ['fullAnalysisAt', 'Full analysis'],
+  ] as const) {
+    expect(analysis[field]).not.toBeNull();
+    await expect(analysisField(label)).not.toContainText('—');
   }
+  await expect(attributeField('Tags')).toContainText((analysis['tags'] as string[]).join(', '));
+  await expect(attributeField('Scores')).toContainText(
+    `Relevance ${display(analysis['relevanceScore'])}`,
+  );
+  await expect(attributeField('Scores')).toContainText(
+    `Quality ${display(analysis['qualityScore'])}`,
+  );
+  await expect(attributeField('Scores')).toContainText(`Final ${display(analysis['finalScore'])}`);
+  await expect(attributeField('Scores')).toContainText(
+    `Urgency ${display(analysis['urgencyScore'])}`,
+  );
+  await expect(attributeField('Material / complexity')).toContainText(
+    `${display(analysis['materialType'])} / ${display(analysis['complexityLevel'])}`,
+  );
+  await expect(attributeField('Evergreen / breaking changes')).toContainText(
+    `${display(analysis['evergreen'])} / ${display(analysis['breakingChanges'])}`,
+  );
+  await expect(attributeField('Digest eligible')).toContainText(
+    `Daily: ${display(analysis['shouldIncludeInDailyDigest'])} · Weekly: ${display(analysis['shouldIncludeInWeeklyDigest'])}`,
+  );
+  await expect(page.getByRole('heading', { name: 'Release data' })).toBeVisible();
+  await expect(page.getByText('Version', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(String((analysis['releaseData'] as Record<string, unknown>)['version']), {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByText('Breaking', { exact: true })).toBeVisible();
+  await expect(page.getByText('No', { exact: true }).last()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Security data' })).toBeVisible();
+  await expect(page.getByText('Cve', { exact: true })).toBeVisible();
+  await expect(page.getByText('CVE-2015-1788', { exact: true })).toBeVisible();
+  await expect(page.getByText('Severity', { exact: true })).toBeVisible();
+  await expect(page.getByText('high', { exact: true })).toBeVisible();
+
+  const extractedContentButton = page.getByRole('button', { name: 'View extracted content' });
+  await expect(extractedContentButton).toBeVisible();
+  const extractedContentSpacing = await page
+    .locator('.extracted-content-control')
+    .evaluate((element) => {
+      const styles = getComputedStyle(element);
+      return { marginTop: styles.marginTop, paddingTop: styles.paddingTop };
+    });
+  expect(extractedContentSpacing).toEqual({ marginTop: '18px', paddingTop: '16px' });
+  const extractedContentDialog = page.getByRole('dialog', { name: 'Extracted content' });
+  await expect(extractedContentDialog).toBeHidden();
+  await extractedContentButton.click();
+  await expect(extractedContentDialog).toBeVisible();
+  await expectDialogCentered(page, extractedContentDialog);
+  await expect(extractedContentDialog.locator('.raw-content')).not.toContainText(/<[^>]+>/);
+  await extractedContentDialog.getByRole('button', { name: 'Close' }).click();
+  await expect(extractedContentDialog).toBeHidden();
+  await expect(extractedContentButton).toBeFocused();
+  const sectionColumns = await page
+    .locator('.article-sections')
+    .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
+  expect(sectionColumns).toBe(1);
+  await expect(page.getByRole('heading', { name: 'Taxonomy' })).toBeVisible();
+  await expect(page.getByText('Primary stream', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Streams', { exact: true })).toHaveCount(0);
   await page.goto('/articles');
   await page.getByLabel('Status').selectOption('failed');
   await page.getByRole('button', { name: 'Apply filters' }).click();
