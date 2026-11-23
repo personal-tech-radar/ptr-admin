@@ -117,7 +117,16 @@ test('dashboard loads, preserves its period, and links to an exact source window
 
 test('sources and candidates preserve filters and open full details', async ({ page }) => {
   const browserErrors: string[] = [];
+  let candidateListResponseStatus: number | undefined;
   page.on('pageerror', (error) => browserErrors.push(error.message));
+  page.on('response', (response) => {
+    if (
+      response.url().includes('/admin/source-candidates') &&
+      response.request().method() === 'GET'
+    ) {
+      candidateListResponseStatus = response.status();
+    }
+  });
   await signIn(page);
   await page.goto('/sources');
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();
@@ -154,55 +163,29 @@ test('sources and candidates preserve filters and open full details', async ({ p
 
   await page.goto('/sources?tab=candidates&status=pending');
   await expect(page.getByLabel('Status').first()).toHaveValue('pending');
-  await expect(page.getByText('No candidates found')).toBeVisible();
   await expect(page.getByRole('link', { name: /Candidates/ })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('status')).toBe('pending');
-
-  const candidate = {
-    id: '00000000-0000-4000-8000-000000000006',
-    normalizedUrl: 'https://candidate.example.dev/feed.xml',
-    domain: 'candidate.example.dev',
-    seedKey: null,
-    origin: 'interest',
-    technologyInterestId: 'm6-interest',
-    technologyInterestName: 'Local testing',
-    contentStreamId: 'm6-stream',
-    contentStreamName: 'Discover',
-    expectedSourceType: 'rss',
-    proposedName: 'M6 local candidate',
-    relevanceReason: 'Deterministic candidate fixture for the admin flow.',
-    status: 'pending',
-    detectedType: 'rss',
-    proposedConfig: null,
-    validationError: null,
-    rejectionCode: null,
-    activatedSourceId: null,
-    activatedSourceStatus: null,
-    activatedSourceMaturity: null,
-    promotionProgress: 0,
-    lastValidatedAt: null,
-    createdAt: '2026-11-23T00:00:00.000Z',
-    updatedAt: '2026-11-23T00:00:00.000Z',
-  } as const;
-  await page.route('**/admin/source-candidates*', async (route) => {
-    if (route.request().method() !== 'GET') return route.continue();
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        data: [candidate],
-        meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
-      }),
-    });
-  });
-  await page.goto('/sources?tab=candidates');
-  const candidateRow = page.locator('tbody tr').first();
+  const candidateRow = page
+    .locator('tbody tr')
+    .filter({ hasText: 'candidate.example.dev' })
+    .first();
   await expect(candidateRow).toHaveCount(1);
   await expect(page.getByRole('columnheader').first()).toHaveText('Status');
   await expect(candidateRow).toContainText('pending');
   await expect(candidateRow).toContainText('candidate.example.dev');
-  await expect(candidateRow).toContainText('interest');
-  await expect(candidateRow).toContainText('Local testing');
+  await expect(candidateRow).toContainText('seed');
+  await expect(candidateRow).toHaveAttribute('aria-label', 'Open candidate M6 local candidate');
+  await expect(candidateRow).toContainText('rss');
+  await expect.poll(() => candidateListResponseStatus).toBe(200);
+  await candidateRow.locator('a').first().click();
+  await expect(page).toHaveURL(/\/sources\/candidates\/00000000-0000-4000-8000-000000000006/);
+  await expect(page.getByRole('heading', { name: 'M6 local candidate' })).toBeVisible();
+  await expect(
+    page.getByText('Deterministic persisted candidate for the admin live flow.'),
+  ).toBeVisible();
+  await expect(page.getByText('candidate.example.dev')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Proposal context' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Validation result' })).toBeVisible();
   expect(browserErrors).toEqual([]);
 });
 
