@@ -97,31 +97,32 @@
       <section class="panel detail-section">
         <h2>Content and user signals</h2>
         <p class="muted">
-          {{ item.period.from | date: 'medium' : 'UTC' }}–{{
-            item.period.to | date: 'medium' : 'UTC'
-          }}
-          UTC
+          @if (item.period; as bounds) {
+            {{ bounds.from | date: 'medium' : 'UTC' }}–{{ bounds.to | date: 'medium' : 'UTC' }} UTC
+          } @else {
+            Selected article period
+          }
         </p>
         <dl>
           <div>
             <dt>Articles received in period</dt>
-            <dd>{{ item.volume.receivedArticles }}</dd>
+            <dd>{{ item.volume?.receivedArticles ?? 0 }}</dd>
           </div>
           <div>
             <dt>Total retained articles</dt>
-            <dd>{{ item.volume.totalArticles }}</dd>
+            <dd>{{ item.volume?.totalArticles ?? 0 }}</dd>
           </div>
           <div>
             <dt>Successful attempts</dt>
-            <dd>{{ item.volume.successfulAttempts }}</dd>
+            <dd>{{ item.volume?.successfulAttempts ?? 0 }}</dd>
           </div>
           <div>
             <dt>Failed attempts</dt>
-            <dd>{{ item.volume.failedAttempts }}</dd>
+            <dd>{{ item.volume?.failedAttempts ?? 0 }}</dd>
           </div>
           <div>
             <dt>Publications processed</dt>
-            <dd>{{ item.volume.publicationsProcessed }}</dd>
+            <dd>{{ item.volume?.publicationsProcessed ?? 0 }}</dd>
           </div>
           <div>
             <dt>Interaction score</dt>
@@ -129,19 +130,19 @@
           </div>
           <div>
             <dt>Opens</dt>
-            <dd>{{ item.signals.opened }}</dd>
+            <dd>{{ item.signals?.opened ?? 0 }}</dd>
           </div>
           <div>
             <dt>Saves</dt>
-            <dd>{{ item.signals.saved }}</dd>
+            <dd>{{ item.signals?.saved ?? 0 }}</dd>
           </div>
           <div>
             <dt>Useful feedback</dt>
-            <dd>{{ item.signals.useful }}</dd>
+            <dd>{{ item.signals?.useful ?? 0 }}</dd>
           </div>
           <div>
             <dt>Not useful feedback</dt>
-            <dd>{{ item.signals.notUseful }}</dd>
+            <dd>{{ item.signals?.notUseful ?? 0 }}</dd>
           </div>
         </dl>
         <a class="text-link" [attr.href]="'/articles?sourceId=' + item.id"
@@ -273,7 +274,7 @@
     </section>
     <section class="panel detail-section">
       <h2>Recent ingestion attempts</h2>
-      @if (item.recentAttempts.length === 0) {
+      @if ((item.recentAttempts?.length ?? 0) === 0) {
         <p class="muted">No retained attempts.</p>
       } @else {
         <div class="table-wrap">
@@ -288,7 +289,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (attempt of item.recentAttempts; track attempt.id) {
+              @for (attempt of item.recentAttempts ?? []; track attempt.id) {
                 <tr>
                   <td>{{ attempt.succeeded ? 'Succeeded' : 'Failed' }}</td>
                   <td>{{ attempt.startedAt | date: 'medium' }}</td>

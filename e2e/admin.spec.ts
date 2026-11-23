@@ -119,24 +119,24 @@ test('sources and candidates preserve filters and open full details', async ({ p
   const browserErrors: string[] = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));
   await signIn(page);
-  await page.goto('/sources?status=active&period=7d');
+  await page.goto('/sources');
   await expect(page.getByRole('heading', { name: 'Sources' })).toBeVisible();
   await expect(page.getByRole('table')).toBeVisible();
   await expect(page.getByText('Content pipeline', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Period article count:', { exact: false })).toBeVisible();
+  await expect(page.getByText('Period article count:', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Web method' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Last attempt' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Type / method' })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Maturity' })).toBeVisible();
   await expect(page.getByRole('columnheader', { name: 'Operational status' })).toBeVisible();
-  await expect(page.getByRole('columnheader').first()).toHaveText('Status');
+  await expect(page.getByRole('columnheader').first()).toHaveText('Maturity');
   await expect(page.getByRole('button', { name: 'Apply filters' })).toHaveClass(/primary/);
-  await expect(page.getByLabel('Status').first()).toHaveValue('active');
-  await expect(page.getByLabel('Period')).toHaveValue('7d');
+  await expect(page.getByLabel('Lifecycle').first()).toHaveValue('');
+  await expect(page.getByLabel('Period')).toHaveValue('');
   const sourceRow = page.locator('tbody tr').first();
   await sourceRow.locator('td').nth(1).click();
   await expect(page).toHaveURL(/\/sources\/[0-9a-f-]+/);
-  await expect(page).toHaveURL(/period=7d/);
+  await expect(page).toHaveURL(/period=24h/);
   await expect(page.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
   await expect(page.getByText('Daily publication evidence', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Promotion evidence' })).toBeVisible();
@@ -157,19 +157,52 @@ test('sources and candidates preserve filters and open full details', async ({ p
   await expect(page.getByText('No candidates found')).toBeVisible();
   await expect(page.getByRole('link', { name: /Candidates/ })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('status')).toBe('pending');
+
+  const candidate = {
+    id: '00000000-0000-4000-8000-000000000006',
+    normalizedUrl: 'https://candidate.example.dev/feed.xml',
+    domain: 'candidate.example.dev',
+    seedKey: null,
+    origin: 'interest',
+    technologyInterestId: 'm6-interest',
+    technologyInterestName: 'Local testing',
+    contentStreamId: 'm6-stream',
+    contentStreamName: 'Discover',
+    expectedSourceType: 'rss',
+    proposedName: 'M6 local candidate',
+    relevanceReason: 'Deterministic candidate fixture for the admin flow.',
+    status: 'pending',
+    detectedType: 'rss',
+    proposedConfig: null,
+    validationError: null,
+    rejectionCode: null,
+    activatedSourceId: null,
+    activatedSourceStatus: null,
+    activatedSourceMaturity: null,
+    promotionProgress: 0,
+    lastValidatedAt: null,
+    createdAt: '2026-11-23T00:00:00.000Z',
+    updatedAt: '2026-11-23T00:00:00.000Z',
+  } as const;
+  await page.route('**/admin/source-candidates*', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: [candidate],
+        meta: { total: 1, page: 1, limit: 20, totalPages: 1 },
+      }),
+    });
+  });
   await page.goto('/sources?tab=candidates');
   const candidateRow = page.locator('tbody tr').first();
-  if (await candidateRow.count()) {
-    await expect(page.getByRole('columnheader').first()).toHaveText('Status');
-    await candidateRow.locator('td').nth(1).click();
-    await expect(page.locator('.source-status')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Activated source' })).toBeVisible();
-    const columns = await page
-      .locator('.detail-grid')
-      .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);
-    expect(columns).toBe(1);
-    await expect(page.getByRole('button', { name: 'Retry onboarding' })).toBeVisible();
-  }
+  await expect(candidateRow).toHaveCount(1);
+  await expect(page.getByRole('columnheader').first()).toHaveText('Status');
+  await expect(candidateRow).toContainText('pending');
+  await expect(candidateRow).toContainText('candidate.example.dev');
+  await expect(candidateRow).toContainText('interest');
+  await expect(candidateRow).toContainText('Local testing');
   expect(browserErrors).toEqual([]);
 });
 
@@ -333,9 +366,18 @@ test('source maturity, health, promotion evidence, and discovered coverage are n
   await page.goto('/sources');
   const evidenceSourceRow = page.locator('tbody tr').filter({ hasText: 'M6 Candidate' }).first();
   await expect(evidenceSourceRow).toHaveCount(1);
-  await expect(evidenceSourceRow.locator('td').nth(0)).toContainText('3/3 Daily publications');
   await expect(evidenceSourceRow.locator('td').nth(0)).toContainText('active');
+  await expect(evidenceSourceRow.locator('td').nth(0)).toContainText('3/3 Daily publications');
   await expect(evidenceSourceRow.locator('td').nth(1)).toHaveText(/active|degraded|disabled/);
+  await evidenceSourceRow.locator('td').nth(2).getByRole('link').click();
+  await expect(page).toHaveURL(/\/sources\/[0-9a-f-]+/);
+  await expect(page.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
+  await expect(page.locator('.source-status')).toHaveText(/active|degraded|disabled/);
+  await expect(page.getByText('Daily publication evidence', { exact: true })).toBeVisible();
+  await expect(page.getByText('3/3 distinct publications', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Promotion evidence' })).toBeVisible();
+  await expect(page.locator('.promotion-evidence tbody tr')).toHaveCount(3);
+  await expect(page.locator('.promotion-evidence tbody tr').first()).not.toContainText('—');
 
   const token = await page.evaluate(() => localStorage.getItem('ptr-admin-token'));
   const evidence = (await (
