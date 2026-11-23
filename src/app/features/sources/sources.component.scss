@@ -89,3 +89,10 @@
     flex-wrap: wrap;
   }
 }
+
+.maturity-badge {
+  text-transform: capitalize;
+}
+.table-wrap td small {
+  white-space: normal;
+}

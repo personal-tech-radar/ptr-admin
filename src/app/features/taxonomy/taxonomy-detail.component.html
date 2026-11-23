@@ -90,6 +90,55 @@
       }
     </section>
 
+    <section
+      class="panel topic-coverage evidence-coverage"
+      aria-labelledby="coverage-evidence-heading"
+    >
+      <h2 id="coverage-evidence-heading">Discovered and observed associations</h2>
+      <p class="muted">
+        Discovered records show how this taxonomy entry was associated with a source. Observed count
+        is the number of distinct source-taxonomy observations; it is not an onboarding candidate
+        count.
+      </p>
+      @if (coverageError()) {
+        <div class="error-box" role="alert">{{ coverageError() }}</div>
+      } @else if (coverageLoading()) {
+        <div class="loading" role="status">Loading association evidence…</div>
+      } @else if (coverage().length === 0) {
+        <p class="muted">No discovered source associations.</p>
+      } @else {
+        <div class="table-wrap stream-coverage">
+          <table>
+            <thead>
+              <tr>
+                <th>Stream</th>
+                <th>Discovered</th>
+                <th>Observed sources</th>
+                <th>Operational coverage</th>
+                <th>Provenance</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of coverage(); track row.streamId || row.technologyInterestId) {
+                <tr>
+                  <td>{{ row.streamKey || 'Taxonomy-only association' }}</td>
+                  <td>
+                    {{ row.discoveredAt ? (row.discoveredAt | date: 'medium') : '—'
+                    }}<br /><small>{{ row.origin || '—' }}</small>
+                  </td>
+                  <td>{{ row.observationCount }}</td>
+                  <td>
+                    {{ row.activeSources }} active · {{ row.degradedSources }} degraded ·
+                    {{ row.disabledSources }} disabled
+                  </td>
+                  <td>{{ row.provenance || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
     <form class="panel topic-edit" (ngSubmit)="save()">
       <h2>Edit topic</h2>
       <label>Name<input name="name" required [(ngModel)]="form.name" /></label

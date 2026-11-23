@@ -127,6 +127,8 @@ test('sources and candidates preserve filters and open full details', async ({ p
   await expect(page.getByRole('columnheader', { name: 'Web method' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Last attempt' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Type / method' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Maturity' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Operational status' })).toBeVisible();
   await expect(page.getByRole('columnheader').first()).toHaveText('Status');
   await expect(page.getByRole('button', { name: 'Apply filters' })).toHaveClass(/primary/);
   await expect(page.getByLabel('Status').first()).toHaveValue('active');
@@ -136,6 +138,8 @@ test('sources and candidates preserve filters and open full details', async ({ p
   await expect(page).toHaveURL(/\/sources\/[0-9a-f-]+/);
   await expect(page).toHaveURL(/period=7d/);
   await expect(page.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
+  await expect(page.getByText('Daily publication evidence', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Promotion evidence' })).toBeVisible();
   await expect(page.locator('.source-status')).toBeVisible();
   await expect(
     page.locator('.header-source-actions').getByRole('button', { name: /Disable|Activate/ }),
@@ -159,6 +163,7 @@ test('sources and candidates preserve filters and open full details', async ({ p
     await expect(page.getByRole('columnheader').first()).toHaveText('Status');
     await candidateRow.locator('td').nth(1).click();
     await expect(page.locator('.source-status')).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Activated source' })).toBeVisible();
     const columns = await page
       .locator('.detail-grid')
       .evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(' ').length);

@@ -15,6 +15,7 @@ import { AdminApiService } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
 import { TaxonomyItem } from '../../core/api/admin-taxonomy.models';
+import { SourceCoverage } from '../../core/api/admin-source.models';
 
 @Component({
   selector: 'app-taxonomy-detail',
@@ -36,6 +37,9 @@ export class TaxonomyDetailComponent {
   readonly pending = signal(false);
   readonly error = signal('');
   readonly discoverError = signal('');
+  readonly coverage = signal<SourceCoverage[]>([]);
+  readonly coverageLoading = signal(false);
+  readonly coverageError = signal('');
   form = { name: '', aliases: '' };
   loserId = '';
 
@@ -55,6 +59,7 @@ export class TaxonomyDetailComponent {
           const found = result.data.find((entry) => entry.id === id);
           if (found) {
             this.item.set(found);
+            this.loadCoverage(id);
             this.form = { name: found.name, aliases: found.aliases.join(', ') };
           }
           if (page < result.meta.totalPages) this.loadPage(page + 1);
@@ -66,6 +71,24 @@ export class TaxonomyDetailComponent {
         error: (error: unknown) => {
           this.loading.set(false);
           this.error.set(apiError(error, 'Topic could not be loaded.'));
+        },
+      });
+  }
+
+  private loadCoverage(id: string) {
+    if (this.coverageLoading() || this.coverage().length) return;
+    this.coverageLoading.set(true);
+    this.api
+      .sourceCoverage({ technologyInterestId: id, page: 1, limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.coverage.set(result.data);
+          this.coverageLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.coverageLoading.set(false);
+          this.coverageError.set(apiError(error, 'Source coverage could not be loaded.'));
         },
       });
   }

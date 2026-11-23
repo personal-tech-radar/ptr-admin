@@ -1,4 +1,5 @@
 import type { Page } from './admin-api.service';
+import type { SourceCoverage } from './admin-source.models';
 
 export interface CoverageCounts {
   active: number;
@@ -27,3 +28,4 @@ export interface CreateTaxonomyResponse {
   taxonomy: Pick<TaxonomyItem, 'id' | 'name' | 'kind' | 'aliases' | 'createdAt' | 'updatedAt'>;
 }
 export type TaxonomyPage = Page<TaxonomyItem>;
+export type TaxonomyCoverage = SourceCoverage;

@@ -8,6 +8,9 @@ export type SourceCategory =
   | 'node_typescript_nestjs'
   | 'ai_engineering';
 export type SourceStatus = 'active' | 'degraded' | 'disabled';
+export type SourceMaturity = 'candidate' | 'active';
+export type SourceEvidenceProvenance = 'scheduled_daily';
+export type SourceDiscoveryOrigin = 'user_submission' | 'technology' | 'interest' | 'seed';
 
 export interface SourceRef {
   id: string;
@@ -38,6 +41,9 @@ export interface AdminSource {
   category: SourceCategory;
   enabled: boolean;
   status: SourceStatus;
+  maturity: SourceMaturity;
+  promotionEvidenceCount: number;
+  promotionProgress: number;
   consecutiveFailures: number;
   lastSuccessfulFetchAt: string | null;
   lastAttemptAt: string | null;
@@ -54,6 +60,35 @@ export interface AdminSource {
   interactionScore: number;
   includedSignalCount: number;
   periodArticleCount: number;
+}
+
+export interface SourcePromotionEvidence {
+  id: string;
+  sourceId: string;
+  sourceName: string;
+  articleId: string;
+  articleTitle: string;
+  digestId: string;
+  digestPeriodKey: string;
+  provenance: SourceEvidenceProvenance;
+  firstSuccessAt: string;
+  evidenceCount: number;
+  promotionProgress: number;
+}
+
+export interface SourceCoverage {
+  technologyInterestId: string;
+  name: string;
+  kind: 'technology' | 'interest';
+  streamId: string | null;
+  streamKey: string | null;
+  activeSources: number;
+  degradedSources: number;
+  disabledSources: number;
+  observationCount: number;
+  origin: SourceDiscoveryOrigin | null;
+  discoveredAt: string | null;
+  provenance: SourceEvidenceProvenance | null;
 }
 
 export interface SourcePage extends Page<AdminSource> {
@@ -100,16 +135,19 @@ export interface SourceCandidate {
   technologyInterestId: string | null;
   technologyInterestName: string | null;
   contentStreamId: string | null;
-  contentStreamName: string | null;
+  contentStreamName?: string | null;
   expectedSourceType: SourceType | null;
   proposedName: string | null;
   relevanceReason: string | null;
-  status: 'pending' | 'rejected' | 'active';
+  status: 'pending' | 'verified' | 'rejected' | 'active';
   detectedType: 'rss' | 'atom' | 'web' | null;
   proposedConfig: Record<string, unknown> | null;
   validationError: string | null;
   rejectionCode: string | null;
   activatedSourceId: string | null;
+  activatedSourceStatus?: SourceStatus | null;
+  activatedSourceMaturity?: SourceMaturity | null;
+  promotionProgress?: number | null;
   lastValidatedAt: string | null;
   createdAt: string;
   updatedAt: string;

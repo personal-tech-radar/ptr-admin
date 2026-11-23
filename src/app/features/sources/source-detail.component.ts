@@ -6,7 +6,7 @@ import { AdminApiService } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
 import { AdminPeriod } from '../../core/api/admin-dashboard.models';
-import { SourceDetail } from '../../core/api/admin-source.models';
+import { SourceDetail, SourcePromotionEvidence } from '../../core/api/admin-source.models';
 
 @Component({
   selector: 'app-source-detail',
@@ -26,6 +26,9 @@ export class SourceDetailComponent {
   readonly loading = signal(true);
   readonly pending = signal(false);
   readonly error = signal('');
+  readonly evidence = signal<SourcePromotionEvidence[]>([]);
+  readonly evidenceLoading = signal(false);
+  readonly evidenceError = signal('');
   private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
 
   constructor() {
@@ -47,10 +50,29 @@ export class SourceDetailComponent {
           this.source.set(source);
           this.loading.set(false);
           this.error.set('');
+          this.loadEvidence();
         },
         error: (error: unknown) => {
           this.loading.set(false);
           this.error.set(apiError(error, 'The source could not be loaded.'));
+        },
+      });
+  }
+
+  private loadEvidence() {
+    this.evidenceLoading.set(true);
+    this.evidenceError.set('');
+    this.api
+      .promotionEvidence({ sourceId: this.id, page: 1, limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.evidence.set(result.data);
+          this.evidenceLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.evidenceLoading.set(false);
+          this.evidenceError.set(apiError(error, 'Promotion evidence could not be loaded.'));
         },
       });
   }
