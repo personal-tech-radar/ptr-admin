@@ -1,7 +1,7 @@
 import { DatePipe, DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { AdminJob, cancellableStates, jobReferencePath } from '../../core/api/admin-job.models';
 import { apiError } from '../../core/api/api-error';
@@ -17,6 +17,7 @@ import { ToastService } from '../../core/toast.service';
 export class JobDetailComponent {
   private readonly api = inject(AdminApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly toasts = inject(ToastService);
@@ -64,7 +65,7 @@ export class JobDetailComponent {
         next: () => {
           this.pending.set(false);
           this.toasts.success('Job cancelled.');
-          this.load();
+          void this.router.navigateByUrl('/jobs');
         },
         error: (error: unknown) => {
           this.pending.set(false);

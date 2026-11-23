@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 const email = process.env['ADMIN_EMAIL'];
 const password = process.env['ADMIN_PASSWORD'];
@@ -351,6 +352,88 @@ test('queues show real counts and URL-filterable jobs', async ({ page }) => {
   await page.getByRole('combobox', { name: 'State' }).selectOption('waiting');
   await page.getByRole('button', { name: 'Apply filters' }).click();
   await expect(page).toHaveURL(/state=waiting/);
+  expect(browserErrors).toEqual([]);
+});
+
+test('admin can cancel a real queued job and observes its persisted removal', async ({
+  page,
+}, testInfo: TestInfo) => {
+  const browserErrors: string[] = [];
+  page.on('pageerror', (error) => browserErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') browserErrors.push(message.text());
+  });
+  await signIn(page);
+
+  const token = await page.evaluate(() => localStorage.getItem('ptr-admin-token'));
+  expect(token).toBeTruthy();
+  const apiBaseUrl = process.env['PLAYWRIGHT_API_BASE_URL'] ?? 'http://localhost:3300';
+  const authorization = { Authorization: `Bearer ${token}` };
+  const articlesResponse = await page.request.get(
+    `${apiBaseUrl}/admin/articles?status=analyzed&page=1&limit=1`,
+    { headers: authorization },
+  );
+  expect(articlesResponse.status()).toBe(200);
+  const articles = (await articlesResponse.json()) as { data: { id: string }[] };
+  expect(articles.data).toHaveLength(1);
+  const articleId = articles.data[0].id;
+
+  // Seed a real delayed BullMQ job in ptr-local. This uses the backend's installed BullMQ client,
+  // not a browser route mock, and keeps the job delayed long enough for the UI flow to cancel it.
+  const jobId = `e2e-admin-cancel-${testInfo.project.name}-${Date.now()}`;
+  const seedScript = [
+    "const { Queue } = require('bullmq');",
+    "const queue = new Queue('article-analysis', { connection: { host: process.env.REDIS_HOST || 'redis', port: Number(process.env.REDIS_PORT || 6379), password: process.env.REDIS_PASSWORD || undefined } });",
+    `queue.add('analyze-article', { articleId: '${articleId}' }, { jobId: '${jobId}', delay: 60000 }).then(() => queue.close());`,
+  ].join('');
+  execFileSync('docker', [
+    'exec',
+    process.env['PLAYWRIGHT_BACKEND_CONTAINER'] ?? 'ptr-local-backend-1',
+    'node',
+    '-e',
+    seedScript,
+  ]);
+
+  const seededJobResponse = await page.request.get(
+    `${apiBaseUrl}/admin/jobs/${encodeURIComponent('article-analysis')}/${encodeURIComponent(jobId)}`,
+    { headers: authorization },
+  );
+  expect(seededJobResponse.status()).toBe(200);
+  expect((await seededJobResponse.json()) as { state: string }).toMatchObject({ state: 'delayed' });
+  await page.goto(`/jobs?queue=article-analysis&state=delayed`);
+  const jobRow = page.locator('tbody tr').filter({
+    has: page.locator(`a[href="/jobs/article-analysis/${jobId}"]`),
+  });
+  await expect(jobRow).toHaveCount(1);
+  await expect(jobRow).toContainText('analyze-article');
+  await jobRow.locator(`a[href="/jobs/article-analysis/${jobId}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/jobs/article-analysis/${jobId}`));
+  await expect(page.getByRole('heading', { name: 'Job details' })).toBeVisible();
+  await expect(page.getByText(jobId, { exact: false })).toBeVisible();
+
+  page.once('dialog', (dialog) => void dialog.accept());
+  const deleteResponsePromise = page.waitForResponse(
+    (response) =>
+      response.url().includes(`/admin/jobs/article-analysis/${jobId}`) &&
+      response.request().method() === 'DELETE',
+  );
+  await page.getByRole('button', { name: 'Cancel pending job' }).click();
+  expect((await deleteResponsePromise).status()).toBe(200);
+  await expect(page).toHaveURL(/\/jobs$/);
+  await expect(page.getByRole('heading', { name: 'Queues' })).toBeVisible();
+
+  const detailResponse = await page.request.get(
+    `${apiBaseUrl}/admin/jobs/article-analysis/${jobId}`,
+    { headers: authorization },
+  );
+  expect(detailResponse.status()).toBe(404);
+  const listResponse = await page.request.get(
+    `${apiBaseUrl}/admin/jobs?queue=article-analysis&page=1&limit=100`,
+    { headers: authorization },
+  );
+  expect(listResponse.status()).toBe(200);
+  const listedJobs = (await listResponse.json()) as { data: { id: string }[] };
+  expect(listedJobs.data.some((job) => job.id === jobId)).toBe(false);
   expect(browserErrors).toEqual([]);
 });
 
