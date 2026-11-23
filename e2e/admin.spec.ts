@@ -382,7 +382,7 @@ test('source maturity, health, promotion evidence, and discovered coverage are n
       { headers: { Authorization: `Bearer ${token ?? ''}` } },
     )
   ).json()) as {
-    data: { origin: string | null; observationCount: number; streamKey: string | null }[];
+    data: { origin: string | null; observationCount: number }[];
   };
   expect(coverage.data.length).toBeGreaterThan(0);
   expect(coverage.data[0].origin).toBe('technology');
@@ -831,7 +831,6 @@ test('admin create dialogs are centered on desktop and mobile', async ({ page })
   await page.route(
     (url) =>
       ['/admin/sources', '/admin/technology-interests'].includes(url.pathname) ||
-      url.pathname === '/admin/content-streams' ||
       url.pathname === '/admin/admins',
     (route) => {
       const isAdmins = route.request().url().includes('/admin/admins');
@@ -846,10 +845,6 @@ test('admin create dialogs are centered on desktop and mobile', async ({ page })
       });
     },
   );
-  await page.route('**/admin/content-streams**', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
-  );
-
   await page.goto('/taxonomy');
   await page.getByRole('button', { name: 'Add technology or interest' }).click();
   const taxonomyDialog = page.getByRole('dialog', { name: 'Add technology or interest' });
