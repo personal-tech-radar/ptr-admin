@@ -634,6 +634,46 @@ test('live sent digest groups Discover before Protect', async ({ page }) => {
   await expect(groups).toHaveCount(2);
   await expect(groups.nth(0)).toContainText('Discover');
   await expect(groups.nth(1)).toContainText('Protect');
+  await expect(page.getByText('Streams', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Experience level', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Daily / weekly digest', { exact: true })).toHaveCount(0);
+  expect(browserErrors).toEqual([]);
+});
+
+test('live digest archive exposes the complete historical original email', async ({ page }) => {
+  const browserErrors: string[] = [];
+  page.on('pageerror', (error) => browserErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') browserErrors.push(message.text());
+  });
+  await signIn(page);
+
+  const token = await page.evaluate(() => localStorage.getItem('ptr-admin-token'));
+  expect(token).toBeTruthy();
+  const apiBaseUrl = process.env['PLAYWRIGHT_API_BASE_URL'] ?? 'http://localhost:3300';
+  const authorization = { Authorization: `Bearer ${token}` };
+  const response = await page.request.get(`${apiBaseUrl}/admin/digest-archive?page=1&limit=100`, {
+    headers: authorization,
+  });
+  expect(response.status()).toBe(200);
+  const archive = (await response.json()) as {
+    data: { id: string; subject: string; itemCount: number }[];
+    meta: { total: number };
+  };
+  expect(archive.meta.total).toBe(38);
+  expect(archive.data).toHaveLength(38);
+  expect(archive.data[0].subject).toBeTruthy();
+
+  await page.goto('/digest-archive');
+  await expect(page.getByRole('heading', { name: 'Digest archive' })).toBeVisible();
+  await expect(page.locator('tbody tr')).toHaveCount(38);
+  const firstArchive = archive.data[0];
+  await page.getByRole('link', { name: firstArchive.subject }).click();
+  await expect(page).toHaveURL(new RegExp(`/digest-archive/${firstArchive.id}$`));
+  await expect(page.getByRole('heading', { name: firstArchive.subject })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Original text' })).toBeVisible();
+  await expect(page.locator('pre.original-text')).not.toHaveText('');
+  await expect(page.locator('pre.original-text')).toContainText(firstArchive.subject);
   expect(browserErrors).toEqual([]);
 });
 

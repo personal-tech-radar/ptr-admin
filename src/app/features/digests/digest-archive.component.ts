@@ -22,7 +22,9 @@ export class DigestArchiveComponent {
 
   constructor() {
     this.api
-      .digestArchives({ page: 1, limit: 20 })
+      // The archive is a read-only historical view without pagination controls. Load the full
+      // retained history so older original email bodies remain discoverable from this screen.
+      .digestArchives({ page: 1, limit: 100 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
