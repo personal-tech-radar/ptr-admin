@@ -6,18 +6,11 @@ export interface CoverageCounts {
   degraded: number;
   disabled: number;
 }
-export interface RelatedStream {
-  id: string;
-  key: string;
-  name: string;
-  coverage: CoverageCounts;
-}
 export interface TaxonomyItem {
   id: string;
   kind: 'technology' | 'interest';
   name: string;
   aliases: string[];
-  relatedStreams: RelatedStream[];
   coverage: CoverageCounts;
   createdAt: string;
   updatedAt: string;
@@ -36,10 +29,6 @@ export function normalizeTaxonomyItem(item: TaxonomyItem): TaxonomyItem {
   return {
     ...item,
     aliases: item.aliases ?? [],
-    relatedStreams: (item.relatedStreams ?? []).map((stream) => ({
-      ...stream,
-      coverage: { ...emptyCoverage(), ...(stream.coverage ?? {}) },
-    })),
     coverage: { ...emptyCoverage(), ...(item.coverage ?? {}) },
   };
 }

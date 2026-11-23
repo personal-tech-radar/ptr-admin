@@ -20,7 +20,7 @@
             [class.failed]="item.status === 'failed'"
             >{{ item.status }}</span
           >
-          · {{ item.articleCount }} articles
+          · {{ item.items.length }} articles
         </p>
       </div>
       <button class="btn outline" type="button" [disabled]="pending()" (click)="resend()">
@@ -37,7 +37,7 @@
               @if (item.userId) {
                 <a [routerLink]="['/users', item.userId]">{{ item.userEmail ?? item.userId }}</a>
               } @else {
-                {{ item.userEmail ?? 'Unavailable for legacy record' }}
+                {{ item.userEmail ?? 'Unknown recipient' }}
               }
             </dd>
           </div>
@@ -67,39 +67,11 @@
             <dt>Sent</dt>
             <dd>{{ item.sentAt ? (item.sentAt | date: 'medium') : '—' }}</dd>
           </div>
-          @if (item.intro) {
-            <div class="digest-intro">
-              <dt>Introduction</dt>
-              <dd>{{ item.intro }}</dd>
-            </div>
-          }
         </dl>
-      </section>
-      <section class="panel">
-        <h2>Stream pages</h2>
-        @if (item.streamPages.length) {
-          <ul class="stream-pages">
-            @for (stream of item.streamPages; track stream.id) {
-              <li>
-                <a [href]="stream.url" target="_blank" rel="noopener noreferrer"
-                  >{{ stream.streamName }} ↗</a
-                >
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="muted">No stream pages stored.</p>
-        }
       </section>
       <section class="panel">
         <h2>Included articles</h2>
         @if (item.items.length) {
-          @if (!hasPersistedDirections()) {
-            <p class="legacy-note" role="note">
-              This stored digest predates persisted Discover/Protect directions. Items remain in
-              their original order and use the legacy provenance fallback below.
-            </p>
-          }
           <div class="digest-groups">
             @for (group of groupedItems(); track group.id) {
               <section class="digest-group" [attr.aria-labelledby]="'digest-group-' + group.id">
@@ -111,9 +83,7 @@
                     <li class="digest-article">
                       <div class="article-meta">
                         <p class="article-position">Article {{ article.position }}</p>
-                        <span class="badge direction-badge">{{
-                          directionLabel(article.direction)
-                        }}</span>
+                        <span class="badge direction-badge">{{ group.title }}</span>
                         <span class="badge provenance-badge">{{ provenanceLabel(article) }}</span>
                       </div>
                       <h4>
@@ -121,13 +91,6 @@
                           article.article.title
                         }}</a>
                       </h4>
-                      @if (article.shortDescription) {
-                        <p class="article-summary">{{ article.shortDescription }}</p>
-                      } @else {
-                        <p class="article-summary muted">
-                          Short description unavailable for this stored template.
-                        </p>
-                      }
                       @if (article.scoreBreakdown; as scores) {
                         <dl class="score-breakdown" aria-label="Article score breakdown">
                           <div>

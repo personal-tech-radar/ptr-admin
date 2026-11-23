@@ -5,7 +5,13 @@ import { AdminPeriod, DashboardOverview } from './admin-dashboard.models';
 import { ArticleDetail, ArticlePage } from './admin-article.models';
 import { CreateTaxonomyResponse, TaxonomyItem, TaxonomyPage } from './admin-taxonomy.models';
 import { AdminJob, JobPage, QueueSummaryMap } from './admin-job.models';
-import { AdminDigest, DigestDetail, DigestPage } from './admin-digest.models';
+import {
+  AdminDigest,
+  DigestArchive,
+  DigestArchivePage,
+  DigestDetail,
+  DigestPage,
+} from './admin-digest.models';
 import {
   AdminUser,
   SourcePreference,
@@ -180,6 +186,14 @@ export class AdminApiService {
   }
   digest(id: string) {
     return this.http.get<DigestDetail>(this.url(`/admin/digests/${id}`));
+  }
+  digestArchives(q: Record<string, unknown>) {
+    return this.http.get<DigestArchivePage>(this.url('/admin/digest-archive'), {
+      params: this.params(q),
+    });
+  }
+  digestArchive(id: string) {
+    return this.http.get<DigestArchive>(this.url(`/admin/digest-archive/${id}`));
   }
   triggerDigest(body: { userId: string; type: 'daily' | 'weekly' }) {
     return this.http.post<AdminDigest>(this.url('/admin/digests/trigger'), body);

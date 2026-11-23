@@ -1,0 +1,19 @@
+.archive-detail-page {
+  display: grid;
+  gap: 18px;
+}
+.archive-detail-page > a,
+.archive-detail-page a:not(.btn) {
+  color: var(--orange);
+}
+.archive-detail-page .panel {
+  padding: 20px;
+}
+.original-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.65;
+  color: var(--text);
+}

@@ -20,7 +20,6 @@ export interface AdminArticle {
   source: ArticleReference | null;
   contentExtractionMethod: string | null;
   contentFetchedAt: string | null;
-  primaryStream: ArticleReference | null;
   qualityScore: number | null;
   finalScore: number | null;
 }
@@ -55,7 +54,6 @@ export interface ArticleDetail extends AdminArticle {
   analysis: ArticleAnalysis | null;
   technologies: ArticleReference[];
   interests: ArticleReference[];
-  streams: ArticleReference[];
 }
 
 export type ArticlePage = Page<AdminArticle>;

@@ -529,9 +529,7 @@ test('digests preserve filters and show stored recipient and article details', a
   expect(browserErrors).toEqual([]);
 });
 
-test('digest detail renders an administrator preview and stored article description', async ({
-  page,
-}) => {
+test('digest detail renders an administrator preview grouped by direction', async ({ page }) => {
   await signIn(page);
   const id = '00000000-0000-4000-8000-000000000001';
   await page.route(`**/admin/digests/${id}`, (route) =>
@@ -546,28 +544,12 @@ test('digest detail renders an administrator preview and stored article descript
         type: 'daily',
         deliveryMode: 'admin_preview',
         status: 'sent',
-        articleCount: 1,
         periodStart: '2026-10-01T00:00:00.000Z',
         periodEnd: '2026-10-02T00:00:00.000Z',
         subject: 'Administrator preview digest',
         createdAt: '2026-10-02T01:00:00.000Z',
         sentAt: '2026-10-02T01:01:00.000Z',
-        streamPages: [
-          {
-            id: 'stream-page',
-            streamId: 'stream',
-            streamKey: 'backend',
-            streamName: 'Backend',
-            url: 'https://example.org/stream',
-          },
-        ],
         triggeringAdministratorId: 'administrator',
-        periodKey: 'admin-preview',
-        intro: 'Preview intro',
-        htmlBody: '<p>Stored body</p>',
-        textBody: 'Stored body',
-        statisticsSnapshot: null,
-        buildDebug: null,
         items: [
           {
             id: 'digest-item',
@@ -578,9 +560,7 @@ test('digest detail renders an administrator preview and stored article descript
               status: 'analyzed',
             },
             position: 1,
-            shortDescription: 'An LLM-written stored description.',
-            descriptionSource: 'stored_body',
-            direction: null,
+            direction: 'discover',
             isCandidate: null,
             scoreBreakdown: {
               complexityMatch: 1,
@@ -599,25 +579,13 @@ test('digest detail renders an administrator preview and stored article descript
   await expect(
     page.getByText('Administrator preview — delivered only to administrator'),
   ).toBeVisible();
-  await expect(page.getByText('An LLM-written stored description.')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Legacy items' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Protect' })).toHaveCount(0);
   await expect(page.getByText('Provenance unavailable for this item')).toBeVisible();
-  await expect(page.getByText('Not recorded for this legacy item')).toHaveCount(0);
-  await expect(
-    page.locator('section.digest-group[aria-labelledby="digest-group-legacy"]'),
-  ).toBeVisible();
-  await expect(page.getByText(/predates persisted Discover\/Protect directions/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Stored article' })).toBeVisible();
   await expect(page.locator('.digest-article')).toContainText('Quality');
   await expect(page.getByText('Build snapshot', { exact: true })).toHaveCount(0);
-  const summaryHasReadableLineHeight = await page
-    .locator('.article-summary')
-    .evaluate((element) => {
-      const styles = getComputedStyle(element);
-      return Number.parseFloat(styles.lineHeight) > Number.parseFloat(styles.fontSize);
-    });
-  expect(summaryHasReadableLineHeight).toBe(true);
-  await expect(page.getByRole('heading', { name: 'Stream pages' })).toBeVisible();
+  await expect(page.getByText('Stream pages', { exact: true })).toHaveCount(0);
   page.once('dialog', (dialog) => void dialog.dismiss());
   await page.getByRole('button', { name: 'Resend stored digest' }).click();
   await expect(page.getByRole('heading', { name: 'Delivery and recipient' })).toBeVisible();

@@ -16,10 +16,6 @@ export interface SourceRef {
   id: string;
   name: string;
 }
-export interface StreamRef {
-  id: string;
-  key: string;
-}
 export interface WebRecipe {
   preferredDiscoveryMethod: string | null;
   preferredExtractionMethod: string | null;
@@ -51,7 +47,6 @@ export interface AdminSource {
   processedArticleCount: number;
   associatedTechnologies: SourceRef[];
   associatedInterests: SourceRef[];
-  associatedStreams: StreamRef[];
   trustScore: number;
   lastCheckedAt: string | null;
   createdAt: string;
@@ -80,8 +75,6 @@ export interface SourceCoverage {
   technologyInterestId: string;
   name: string;
   kind: 'technology' | 'interest';
-  streamId: string | null;
-  streamKey: string | null;
   activeSources: number;
   degradedSources: number;
   disabledSources: number;
@@ -97,7 +90,6 @@ export interface SourcePage extends Page<AdminSource> {
 
 export interface SourceAttempt {
   id: string;
-  streamIds: string[];
   startedAt: string;
   completedAt: string | null;
   succeeded: boolean;
@@ -134,8 +126,6 @@ export interface SourceCandidate {
   origin: 'user_submission' | 'technology' | 'interest' | 'seed';
   technologyInterestId: string | null;
   technologyInterestName: string | null;
-  contentStreamId: string | null;
-  contentStreamName?: string | null;
   expectedSourceType: SourceType | null;
   proposedName: string | null;
   relevanceReason: string | null;

@@ -2,6 +2,7 @@
   <header class="page-header">
     <div>
       <h1>Digests</h1>
+      <a class="btn outline" routerLink="/digest-archive">View archive</a>
     </div>
   </header>
   @if (error()) {
@@ -81,7 +82,6 @@
               <th>Recipient</th>
               <th>Type</th>
               <th>Delivery mode</th>
-              <th>Article count</th>
               <th>Period</th>
               <th>Created</th>
               <th>Sent</th>
@@ -117,7 +117,6 @@
                     Scheduled
                   }
                 </td>
-                <td>{{ digest.articleCount }}</td>
                 <td>
                   {{ digest.periodStart | date: 'shortDate' }} –
                   {{ digest.periodEnd | date: 'shortDate' }}

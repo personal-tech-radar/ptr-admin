@@ -1,12 +1,7 @@
 import type { Page } from './admin-api.service';
 
-export interface DigestStreamPage {
-  id: string;
-  streamId: string;
-  streamKey: string;
-  streamName: string;
-  url: string;
-}
+export type DigestDirection = 'discover' | 'protect';
+
 export interface AdminDigest {
   id: string;
   userId: string | null;
@@ -15,13 +10,11 @@ export interface AdminDigest {
   type: 'daily' | 'weekly';
   deliveryMode: 'scheduled' | 'admin_preview';
   status: string;
-  articleCount: number;
   periodStart: string;
   periodEnd: string;
   subject: string;
   createdAt: string;
   sentAt: string | null;
-  streamPages: DigestStreamPage[];
   triggeringAdministratorId: string | null;
 }
 export interface DigestScoreBreakdown {
@@ -32,28 +25,44 @@ export interface DigestScoreBreakdown {
   sourcePreferenceAdjustment: number;
   technologyMatch: number;
 }
-export type DigestDirection = 'discover' | 'protect';
-
 export interface DigestItem {
   id: string;
   articleId: string;
   article: { title: string; url: string; status: string };
   position: number;
-  shortDescription: string | null;
-  descriptionSource: 'stored_body' | 'unavailable';
-  /** Null on legacy digest rows created before direction classification. */
-  direction: DigestDirection | null;
-  /** Persisted provenance for whether the selected article came from a candidate source. */
+  direction: DigestDirection;
   isCandidate: boolean | null;
   scoreBreakdown: DigestScoreBreakdown | null;
 }
 export interface DigestDetail extends AdminDigest {
+  items: DigestItem[];
+}
+export interface DigestArchiveSummary {
+  id: string;
+  digestId: string;
+  archiveVersion: number;
+  type: string;
   periodKey: string;
-  intro: string | null;
+  subject: string;
+  sentAt: string | null;
+  itemCount: number;
+}
+export interface DigestArchive extends DigestArchiveSummary {
+  userId: string | null;
+  userEmail: string | null;
+  userDisplayName: string | null;
+  periodStart: string;
+  periodEnd: string;
+  intro: string;
   htmlBody: string;
   textBody: string;
-  items: DigestItem[];
-  statisticsSnapshot: Record<string, unknown> | null;
+  status: string;
+  deliveryMode: string;
+  actualRecipientEmail: string | null;
   buildDebug: Record<string, unknown> | null;
+  statisticsSnapshot: Record<string, unknown> | null;
+  items: Record<string, unknown>[];
+  streamPages: Record<string, unknown>[];
 }
 export type DigestPage = Page<AdminDigest>;
+export type DigestArchivePage = Page<DigestArchiveSummary>;

@@ -1,0 +1,46 @@
+<div class="page archive-page">
+  <a routerLink="/digests">← Digests</a>
+  <header class="page-header">
+    <div>
+      <h1>Digest archive</h1>
+      <p class="muted">Read-only snapshots of sent digest emails.</p>
+    </div>
+  </header>
+  @if (error()) {
+    <p class="error-box" role="alert">{{ error() }}</p>
+  }
+  <section class="panel" aria-label="Digest archive list">
+    @if (loading()) {
+      <p class="loading" role="status">Loading archive…</p>
+    } @else if (!archives().length) {
+      <p class="empty">No archived digests found.</p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Type</th>
+              <th>Period</th>
+              <th>Sent</th>
+              <th>Articles</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (archive of archives(); track archive.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/digest-archive', archive.id]">{{ archive.subject }}</a>
+                </td>
+                <td>{{ archive.type }}</td>
+                <td>{{ archive.periodKey }}</td>
+                <td>{{ archive.sentAt ? (archive.sentAt | date: 'medium') : '—' }}</td>
+                <td>{{ archive.itemCount }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>

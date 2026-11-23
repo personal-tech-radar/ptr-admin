@@ -34,6 +34,22 @@ export const routes: Routes = [
           import('./features/users/users.component').then((m) => m.UsersComponent),
       },
       {
+        path: 'digest-archive/:id',
+        title: 'Archived digest',
+        loadComponent: () =>
+          import('./features/digests/digest-archive-detail.component').then(
+            (m) => m.DigestArchiveDetailComponent,
+          ),
+      },
+      {
+        path: 'digest-archive',
+        title: 'Digest archive',
+        loadComponent: () =>
+          import('./features/digests/digest-archive.component').then(
+            (m) => m.DigestArchiveComponent,
+          ),
+      },
+      {
         path: 'digests/:id',
         title: 'Digest detail',
         loadComponent: () =>

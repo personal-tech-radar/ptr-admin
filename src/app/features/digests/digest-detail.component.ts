@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminApiService } from '../../core/api/admin-api.service';
-import { DigestDetail, DigestDirection, DigestItem } from '../../core/api/admin-digest.models';
+import { DigestDetail, DigestItem } from '../../core/api/admin-digest.models';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
 
@@ -32,7 +32,7 @@ export class DigestDetailComponent {
   readonly pending = signal(false);
   readonly error = signal('');
   readonly groupedItems = computed(() => {
-    const items = this.digest()?.items ?? [];
+    const items = [...(this.digest()?.items ?? [])].sort((a, b) => a.position - b.position);
     return [
       {
         id: 'discover',
@@ -46,20 +46,8 @@ export class DigestDetailComponent {
         title: 'Protect',
         items: items.filter((item) => item.direction === 'protect'),
       },
-      {
-        id: 'legacy',
-        direction: null,
-        title: 'Legacy items',
-        items: items.filter((item) => !item.direction),
-      },
     ].filter((group) => group.items.length);
   });
-  readonly hasPersistedDirections = computed(() =>
-    (this.digest()?.items ?? []).some((item) => item.direction),
-  );
-
-  readonly directionLabel = (direction: DigestDirection | null | undefined) =>
-    direction === 'discover' ? 'Discover' : direction === 'protect' ? 'Protect' : 'Legacy item';
   readonly provenanceLabel = (item: DigestItem) =>
     item.isCandidate === true
       ? 'Candidate source'
