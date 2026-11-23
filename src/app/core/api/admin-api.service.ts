@@ -6,7 +6,13 @@ import { ArticleDetail, ArticlePage } from './admin-article.models';
 import { CreateTaxonomyResponse, TaxonomyItem, TaxonomyPage } from './admin-taxonomy.models';
 import { AdminJob, JobPage, QueueSummary } from './admin-job.models';
 import { AdminDigest, DigestDetail, DigestPage } from './admin-digest.models';
-import { AdminUser, SourcePreference, UserEvent, UserPage } from './admin-user.models';
+import {
+  AdminUser,
+  SourcePreference,
+  UserEvent,
+  UserPage,
+  UserTechnologyInterestSelection,
+} from './admin-user.models';
 import {
   AdminInfoPage,
   CreateInfoPage,
@@ -144,6 +150,12 @@ export class AdminApiService {
   }
   user(id: string) {
     return this.http.get<AdminUser>(this.url(`/admin/users/${id}`));
+  }
+  userTechnologyInterestSelections(q: Record<string, unknown>) {
+    return this.http.get<Page<UserTechnologyInterestSelection>>(
+      this.url('/admin/user-technology-interests'),
+      { params: this.params(q) },
+    );
   }
   userSourcePreferences(q: Record<string, unknown>) {
     return this.http.get<Page<SourcePreference>>(this.url('/admin/user-source-preferences'), {

@@ -7,6 +7,10 @@ import { EMPTY, catchError, forkJoin, map, switchMap } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { AdminUserListItem, UserSelection } from '../../core/api/admin-user.models';
+import {
+  loadAllUserTechnologyInterestSelections,
+  USER_SELECTION_PAGE_SIZE,
+} from './user-taxonomy-pagination';
 
 const filterKeys = ['email', 'includeDeleted'];
 
@@ -40,12 +44,14 @@ export class UsersComponent {
           this.error.set('');
           return forkJoin({
             users: this.api.users(this.query(params)),
-            selections: this.api.userTechnologyInterestSelections({ page: 1, limit: 1000 }),
+            selections: loadAllUserTechnologyInterestSelections((page) =>
+              this.api.userTechnologyInterestSelections({ page, limit: USER_SELECTION_PAGE_SIZE }),
+            ),
           }).pipe(
             map(({ users, selections }) => ({
               ...users,
               data: users.data.map((user): AdminUserListItem => {
-                const userSelections = selections.data.filter(
+                const userSelections = selections.filter(
                   (selection) => selection.userId === user.id,
                 );
                 return {

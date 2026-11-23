@@ -11,6 +11,10 @@ import {
   UserEvent,
   UserSelection,
 } from '../../core/api/admin-user.models';
+import {
+  loadAllUserTechnologyInterestSelections,
+  USER_SELECTION_PAGE_SIZE,
+} from './user-taxonomy-pagination';
 
 @Component({
   selector: 'app-user-detail',
@@ -58,11 +62,13 @@ export class UserDetailComponent {
 
   private loadRelated(user: AdminUser) {
     forkJoin({
-      selections: this.api.userTechnologyInterestSelections({
-        email: user.email,
-        page: 1,
-        limit: 1000,
-      }),
+      selections: loadAllUserTechnologyInterestSelections((page) =>
+        this.api.userTechnologyInterestSelections({
+          email: user.email,
+          page,
+          limit: USER_SELECTION_PAGE_SIZE,
+        }),
+      ),
       preferences: this.api.userSourcePreferences({ email: user.email, page: 1, limit: 20 }),
       opens: this.api.userOpens({ email: user.email, page: 1, limit: 5, opened: true }),
       saves: this.api.userSaves({ email: user.email, page: 1, limit: 5 }),
@@ -71,7 +77,7 @@ export class UserDetailComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          const userSelections = data.selections.data.filter(
+          const userSelections = data.selections.filter(
             (selection) => selection.userId === user.id,
           );
           this.selections.set({
