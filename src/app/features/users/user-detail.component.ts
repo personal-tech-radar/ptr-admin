@@ -7,9 +7,9 @@ import { AdminApiService } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import {
   AdminUser,
-  AdminUserListItem,
   SourcePreference,
   UserEvent,
+  UserSelection,
 } from '../../core/api/admin-user.models';
 
 @Component({
@@ -26,7 +26,10 @@ export class UserDetailComponent {
   private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   readonly user = signal<AdminUser | null>(null);
-  readonly listItem = signal<AdminUserListItem | null>(null);
+  readonly selections = signal<{
+    selectedTechnologies: UserSelection[];
+    selectedInterests: UserSelection[];
+  } | null>(null);
   readonly preferences = signal<SourcePreference[]>([]);
   readonly opens = signal<UserEvent[]>([]);
   readonly saves = signal<UserEvent[]>([]);
@@ -55,16 +58,38 @@ export class UserDetailComponent {
 
   private loadRelated(user: AdminUser) {
     forkJoin({
-      list: this.api.users({ email: user.email, page: 1, limit: 20 }),
-      preferences: this.api.userSourcePreferences({ userId: user.id, page: 1, limit: 20 }),
-      opens: this.api.userOpens({ userId: user.id, page: 1, limit: 5, opened: true }),
-      saves: this.api.userSaves({ userId: user.id, page: 1, limit: 5 }),
-      feedback: this.api.userFeedback({ userId: user.id, page: 1, limit: 5 }),
+      selections: this.api.userTechnologyInterestSelections({
+        email: user.email,
+        page: 1,
+        limit: 1000,
+      }),
+      preferences: this.api.userSourcePreferences({ email: user.email, page: 1, limit: 20 }),
+      opens: this.api.userOpens({ email: user.email, page: 1, limit: 5, opened: true }),
+      saves: this.api.userSaves({ email: user.email, page: 1, limit: 5 }),
+      feedback: this.api.userFeedback({ email: user.email, page: 1, limit: 5 }),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (data) => {
-          this.listItem.set(data.list.data.find((item) => item.id === user.id) ?? null);
+          const userSelections = data.selections.data.filter(
+            (selection) => selection.userId === user.id,
+          );
+          this.selections.set({
+            selectedTechnologies: userSelections
+              .filter((selection) => selection.technologyInterestKind === 'technology')
+              .map((selection) => ({
+                id: selection.technologyInterestId,
+                name: selection.technologyInterestName,
+                kind: 'technology' as const,
+              })),
+            selectedInterests: userSelections
+              .filter((selection) => selection.technologyInterestKind === 'interest')
+              .map((selection) => ({
+                id: selection.technologyInterestId,
+                name: selection.technologyInterestName,
+                kind: 'interest' as const,
+              })),
+          });
           this.preferences.set(data.preferences.data);
           this.opens.set(data.opens.data);
           this.saves.set(data.saves.data);

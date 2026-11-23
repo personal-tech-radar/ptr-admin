@@ -60,7 +60,7 @@
       </section>
       <section class="panel">
         <h2>Selections</h2>
-        @if (listItem(); as selected) {
+        @if (selections(); as selected) {
           <dl>
             <div>
               <dt>Technologies</dt>
@@ -89,18 +89,6 @@
       </section>
       <section class="panel">
         <h2>Activity</h2>
-        @if (listItem(); as selected) {
-          <p>
-            Last seven days:
-            @if (!selected.periodActivity.active) {
-              Inactive
-            } @else {
-              {{ selected.periodActivity.opens }} opens · {{ selected.periodActivity.saves }} saves
-              · {{ selected.periodActivity.usefulFeedback }} useful ·
-              {{ selected.periodActivity.notUsefulFeedback }} not useful
-            }
-          </p>
-        }
         <h3>Recent opens</h3>
         <ul>
           @for (event of opens(); track event.id) {

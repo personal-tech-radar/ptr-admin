@@ -472,56 +472,40 @@ test('digest detail renders an administrator preview and stored article descript
   await expect(page.getByRole('heading', { name: 'Delivery and recipient' })).toBeVisible();
 });
 
-test('users preserve filters and expose current selections and activity', async ({ page }) => {
+test('users expose actual taxonomy selections without legacy labels', async ({ page }) => {
   const browserErrors: string[] = [];
   page.on('pageerror', (error) => browserErrors.push(error.message));
   await signIn(page);
-  await page.goto('/users?verified=true&activityPeriod=7d');
+  await page.goto('/users');
   await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
   await expect(page.getByText('Product', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Inspect users, selections and retained activity.')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Analytics' })).toHaveCount(0);
-  await expect(page.getByRole('combobox', { name: 'Verified' })).toHaveValue('true');
-  await expect(page.getByRole('combobox', { name: 'Activity period' })).toHaveValue('7d');
-  await expect(page.getByRole('table').or(page.getByText('No users found.'))).toBeVisible();
-  const userRow = page.locator('tbody tr:first-child');
-  if (await userRow.count()) {
-    await expect(
-      page.getByRole('columnheader', { name: 'Technologies / interests' }),
-    ).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Selected streams' })).toHaveCount(0);
-    const activityText = await userRow.locator('td').nth(4).innerText();
-    if (activityText === 'Inactive') {
-      expect(activityText).toBe('Inactive');
-    } else {
-      expect(activityText).not.toMatch(/Active|events/);
-    }
-    await userRow.locator('td').nth(1).click();
-    await expect(page).toHaveURL(/\/users\/[0-9a-f-]+/);
-    await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Selections' })).toBeVisible();
-    await expect(page.getByText('Level', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Daily / weekly digest', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Streams', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Source preferences' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'View user digests' })).toBeVisible();
-    const preferenceSection = page
-      .getByRole('heading', { name: 'Source preferences' })
-      .locator('..');
-    const preference = preferenceSection.locator('li').first();
-    if (await preference.count()) await expect(preference.locator('span')).toHaveCount(5);
-    page.once('dialog', (dialog) => void dialog.dismiss());
-    await page.getByRole('button', { name: 'Soft-delete user' }).click();
-    await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
-    await page.goto('/users?verified=true&activityPeriod=7d');
-    await userRow.focus();
-    await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/users\/[0-9a-f-]+/);
-  }
-  await page.goto('/users?tab=analytics&period=7d');
-  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
-  await expect(page.getByRole('table').or(page.getByText('No users found.'))).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Include deleted' })).toHaveValue('');
+  await expect(page.getByRole('table')).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Technologies / interests' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Period activity' })).toHaveCount(0);
+  await expect(page.getByText('Activity period', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Selected streams', { exact: true })).toHaveCount(0);
+
+  const userRow = page.locator('tbody tr').first();
+  await expect(userRow).toHaveCount(1);
+  const selectionCell = userRow.locator('td').nth(4);
+  await expect(selectionCell).not.toHaveText('—');
+  await userRow.locator('td').nth(0).click();
+  await expect(page).toHaveURL(/\/users\/[0-9a-f-]+/);
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Selections' })).toBeVisible();
+  await expect(page.getByText('Level', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Daily / weekly digest', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Streams', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Activity' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Source preferences' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View user digests' })).toBeVisible();
+  await expect(page.getByText('Technologies', { exact: true })).toBeVisible();
+  await expect(page.getByText('Interests', { exact: true })).toBeVisible();
+  const selectionValues = page.locator('.user-detail section').filter({ hasText: 'Selections' });
+  await expect(selectionValues).not.toContainText('—');
   expect(browserErrors).toEqual([]);
 });
 
