@@ -44,7 +44,7 @@ export class InfoPageEditorComponent {
   readonly actionPending = signal(false);
   readonly editorReady = signal(false);
   readonly error = signal('');
-  readonly isNew = this.route.snapshot.paramMap.get('id') === 'new';
+  readonly isNew = this.route.snapshot.url.at(-1)?.path === 'new';
   readonly heading = computed(() =>
     this.isNew ? 'Add information page' : 'Edit information page',
   );
