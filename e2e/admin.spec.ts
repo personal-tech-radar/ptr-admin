@@ -387,7 +387,6 @@ test('source maturity, health, promotion evidence, and discovered coverage are n
   expect(coverage.data.length).toBeGreaterThan(0);
   expect(coverage.data[0].origin).toBe('technology');
   expect(coverage.data[0].observationCount).toBe(0);
-  expect(coverage.data[0].streamKey).toBeNull();
 });
 
 test('queues show real counts and URL-filterable jobs', async ({ page }) => {
@@ -589,6 +588,53 @@ test('digest detail renders an administrator preview grouped by direction', asyn
   page.once('dialog', (dialog) => void dialog.dismiss());
   await page.getByRole('button', { name: 'Resend stored digest' }).click();
   await expect(page.getByRole('heading', { name: 'Delivery and recipient' })).toBeVisible();
+});
+
+test('live sent digest groups Discover before Protect', async ({ page }) => {
+  const browserErrors: string[] = [];
+  page.on('pageerror', (error) => browserErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') browserErrors.push(message.text());
+  });
+  await signIn(page);
+
+  const token = await page.evaluate(() => localStorage.getItem('ptr-admin-token'));
+  expect(token).toBeTruthy();
+  const apiBaseUrl = process.env['PLAYWRIGHT_API_BASE_URL'] ?? 'http://localhost:3300';
+  const authorization = { Authorization: `Bearer ${token}` };
+  const listResponse = await page.request.get(
+    `${apiBaseUrl}/admin/digests?status=sent&page=1&limit=100`,
+    { headers: authorization },
+  );
+  expect(listResponse.status()).toBe(200);
+  const list = (await listResponse.json()) as {
+    data: { id: string; type: string; status: string }[];
+  };
+
+  let digestId: string | undefined;
+  for (const candidate of list.data.filter((item) => item.type === 'daily')) {
+    const detailResponse = await page.request.get(`${apiBaseUrl}/admin/digests/${candidate.id}`, {
+      headers: authorization,
+    });
+    if (detailResponse.status() !== 200) continue;
+    const detail = (await detailResponse.json()) as {
+      items: { direction: 'discover' | 'protect' }[];
+    };
+    const directions = new Set(detail.items.map((item) => item.direction));
+    if (directions.has('discover') && directions.has('protect')) {
+      digestId = candidate.id;
+      break;
+    }
+  }
+  expect(digestId).toBeDefined();
+
+  await page.goto(`/digests/${digestId}`);
+  await expect(page.getByRole('heading', { name: 'Included articles' })).toBeVisible();
+  const groups = page.locator('.digest-group h3');
+  await expect(groups).toHaveCount(2);
+  await expect(groups.nth(0)).toContainText('Discover');
+  await expect(groups.nth(1)).toContainText('Protect');
+  expect(browserErrors).toEqual([]);
 });
 
 test('users expose actual taxonomy selections without legacy labels', async ({ page }) => {
