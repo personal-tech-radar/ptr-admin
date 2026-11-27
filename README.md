@@ -58,7 +58,7 @@ The current Angular build is client-rendered because administrator authenticatio
 
 ## Deployment
 
-Pull requests run unit tests, ESLint, Prettier, the Playwright TypeScript check, and a production build. Start the production workflow in `.github/workflows/deploy-prod.yml` manually from GitHub Actions. It repeats those checks, publishes `prod` and commit-SHA Docker image tags to Docker Hub, then invokes the Dokploy deployment webhook.
+Pull requests run unit tests, ESLint, Prettier, the Playwright TypeScript check, and a production build. The exact manual release sequence is: deploy `dev/discover-protect-admin` with `.github/workflows/deploy-prod.yml`, open the PR to `main`, verify the feature deployment in production, merge into `main`, then manually deploy `main` with the same workflow. Each dispatch repeats the checks, publishes `prod` and commit-SHA Docker image tags to Docker Hub, then invokes the Dokploy deployment webhook. See the [deployment and release runbook](docs/deployment.md).
 
 Required GitHub repository secrets:
 

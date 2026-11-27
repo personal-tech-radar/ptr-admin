@@ -4,13 +4,26 @@ This repository deploys a static Angular admin bundle. There is no automatic pro
 push. Pull requests run the verification workflow; production is started manually from the
 production workflow.
 
-## Branch and pull request
+## Release sequence
 
 For the Discover/Protect admin work, keep the implementation on the exact branch
-`dev/discover-protect-admin`. Push that branch only when release scope for the change authorizes it,
-then open the pull request from `dev/discover-protect-admin` to the repository's protected/default
-integration branch. Do not substitute another feature branch. The PR workflow is
-`.github/workflows/pr-checks.yml` and runs on opened, reopened, and synchronized pull requests.
+`dev/discover-protect-admin`. The release sequence is explicit because the production workflow is
+manual:
+
+1. Run `.github/workflows/deploy-prod.yml` with **Run workflow** and select
+   `dev/discover-protect-admin` as the feature ref. This builds, publishes, and deploys that ref.
+2. Open a pull request from `dev/discover-protect-admin` to `main` after the feature-ref deploy
+   completes. The PR workflow is `.github/workflows/pr-checks.yml` and runs on opened, reopened,
+   and synchronized pull requests.
+3. Verify the deployed feature ref in production: check `/nginx-health`, open `/login`, confirm
+   that the browser reaches the configured administrator API, and exercise one read-only route.
+4. Merge the approved pull request into `main`.
+5. Run `.github/workflows/deploy-prod.yml` again with **Run workflow**, this time selecting
+   `main`, to deploy the merged production ref. Repeat the smoke checks after this deployment.
+
+Push the feature branch only when release scope for the change authorizes it. Do not treat a push
+or a pull-request merge as an automatic deployment; both deployments above require the manual
+workflow dispatch.
 
 The PR checks run, in a Node 22 Ubuntu runner:
 
@@ -22,11 +35,10 @@ The PR checks run, in a Node 22 Ubuntu runner:
 6. `npm run build`
 7. `docker build --tag ptr-admin:pr .`
 
-## Production check and deployment
+## Manual workflow jobs
 
-Run `.github/workflows/deploy-prod.yml` with **Run workflow** on the intended ref. For this branch's
-production check, select `dev/discover-protect-admin` explicitly; after merge, select the protected
-production/integration ref used by the repository. The workflow has three sequential jobs:
+`.github/workflows/deploy-prod.yml` has three sequential jobs for whichever ref is selected in the
+manual dispatch:
 
 - `verify` repeats `npm ci`, unit tests, lint, format check, Playwright type-check, and production
   build.

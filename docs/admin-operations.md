@@ -32,7 +32,8 @@ candidate detail view; source detail separates lifecycle maturity from operation
   proposal reason, validation error, linked taxonomy, source health, and promotion progress.
 - Promotion evidence is recorded only for a distinct article from a successfully delivered,
   scheduled **Daily** digest. The threshold is three distinct publications from the source. The
-  progress shown in Sources, Candidates, Coverage, and Promotion evidence is capped at `0–3`.
+  progress shown in Sources, Candidates, Taxonomy detail/source coverage, and Promotion evidence is
+  capped at `0–3`.
 - On the third qualifying publication, source maturity changes from `candidate` to `active` and
   the linked candidate status becomes `active`.
 - Previews, resends, feedback, failed deliveries, and repeated copies of the same article do not
@@ -69,6 +70,33 @@ payload for historical fidelity, but it is not current admin UI or current email
 Info Pages use the admin-only `/admin/info-pages` API and Editor.js OutputData JSON (`fullText` is
 an object, not a JSON-encoded string). Deploy the coordinated backend contract/migration before
 using create or edit against production.
+
+## Backend environment and local Compose roles
+
+Keep backend credentials and provider settings in the sibling backend checkout's uncommitted
+`.env`; never copy their values into this repository, Compose files, browser runtime configuration,
+or reports. The local backend `.env.example` names these required settings:
+
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL`
+- `RESEND_API_KEY`
+- `DIGEST_FROM_EMAIL`
+
+The local `ptr-local` Compose file loads that `.env` into the `migrate` and `backend` services.
+The `migrate` service runs production migrations and exits; `backend` serves the API and worker
+runtime on port `3300`; `postgres` and `redis` provide persistence and queues; `mail` is the local
+mail-capture service on port `3400`; `portal` and `admin` serve the sibling browser applications
+on ports `4300` and `4301`. The Compose file supplies only local service URLs and ports; it does
+not contain provider secrets.
+
+## Archive verification evidence
+
+The historical digest archive was rechecked live with backend commit `a770275` and the admin
+archive coverage from commits `3e35641` and `d27b432`. The rebuilt local `ptr-local` stack passed
+all `52/52` Playwright checks across desktop and mobile Chromium, including authenticated archive
+list/detail navigation, all retained archive rows, and non-empty original email bodies. This is
+the current archive evidence; earlier reports describing an unavailable `/admin/digest-archive`
+route are superseded and are not a description of the current contract.
 
 ## Local `ptr-local` verification
 
