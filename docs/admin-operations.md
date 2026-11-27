@@ -106,8 +106,8 @@ ports: portal `4300`, admin `4301`, backend `3300`, and mail capture `3400`.
 ```bash
 cd ../ptr-backend
 cp .env.example .env # first setup only; set local DB, API, admin, and AI values
-docker compose -f docker-compose.local.yml up -d --build
-docker compose -f docker-compose.local.yml ps
+docker compose -p ptr-local -f docker-compose.local.yml up -d --build
+docker compose -p ptr-local -f docker-compose.local.yml ps
 ```
 
 From this checkout, run the full desktop/mobile Chromium suite against the built admin container:
