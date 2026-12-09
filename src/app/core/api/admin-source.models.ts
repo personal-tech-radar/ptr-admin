@@ -78,6 +78,7 @@ export interface SourceCoverage {
   activeSources: number;
   degradedSources: number;
   disabledSources: number;
+  candidateSources: number;
   observationCount: number;
   origin: SourceDiscoveryOrigin | null;
   discoveredAt: string | null;

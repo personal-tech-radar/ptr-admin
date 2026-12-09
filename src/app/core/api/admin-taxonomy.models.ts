@@ -2,6 +2,7 @@ import type { Page } from './admin-api.service';
 import type { SourceCoverage } from './admin-source.models';
 
 export interface CoverageCounts {
+  candidate: number;
   active: number;
   degraded: number;
   disabled: number;
@@ -11,7 +12,7 @@ export interface TaxonomyItem {
   kind: 'technology' | 'interest';
   name: string;
   aliases: string[];
-  coverage: CoverageCounts;
+  coverage?: CoverageCounts | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -23,12 +24,10 @@ export interface CreateTaxonomyResponse {
 export type TaxonomyPage = Page<TaxonomyItem>;
 export type TaxonomyCoverage = SourceCoverage;
 
-const emptyCoverage = (): CoverageCounts => ({ active: 0, degraded: 0, disabled: 0 });
-
 export function normalizeTaxonomyItem(item: TaxonomyItem): TaxonomyItem {
   return {
     ...item,
     aliases: item.aliases ?? [],
-    coverage: { ...emptyCoverage(), ...(item.coverage ?? {}) },
+    coverage: item.coverage ?? null,
   };
 }

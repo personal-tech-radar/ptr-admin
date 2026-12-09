@@ -16,6 +16,7 @@ import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
 import { normalizeTaxonomyItem, TaxonomyItem } from '../../core/api/admin-taxonomy.models';
 import { TableRowLinkDirective } from '../../shared/directives/table-row-link.directive';
+import { SourceCoverage } from '../../core/api/admin-source.models';
 
 @Component({
   selector: 'app-taxonomy',
@@ -39,6 +40,9 @@ export class TaxonomyComponent {
   readonly page = signal(1);
   readonly totalPages = signal(1);
   readonly total = signal(0);
+  readonly coverage = signal<Record<string, SourceCoverage>>({});
+  readonly coverageLoading = signal(false);
+  readonly coverageUnavailable = signal(false);
   readonly createForm: { name: string; kind: 'technology' | 'interest' } = {
     name: '',
     kind: 'technology',
@@ -74,7 +78,42 @@ export class TaxonomyComponent {
         this.total.set(result.meta.total);
         this.totalPages.set(Math.max(1, result.meta.totalPages));
         this.loading.set(false);
+        this.loadCoverage();
       });
+  }
+
+  private loadCoverage() {
+    this.coverageLoading.set(true);
+    this.coverageUnavailable.set(false);
+    this.api
+      .sourceCoverage({ page: 1, limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          const rows = result.data.filter((row) => this.hasCoverageContract(row));
+          this.coverage.set(Object.fromEntries(rows.map((row) => [row.technologyInterestId, row])));
+          this.coverageUnavailable.set(rows.length !== result.data.length);
+          this.coverageLoading.set(false);
+        },
+        error: () => {
+          this.coverage.set({});
+          this.coverageUnavailable.set(true);
+          this.coverageLoading.set(false);
+        },
+      });
+  }
+
+  private hasCoverageContract(row: SourceCoverage): boolean {
+    return [
+      row.candidateSources,
+      row.activeSources,
+      row.degradedSources,
+      row.disabledSources,
+    ].every((value) => typeof value === 'number' && Number.isFinite(value));
+  }
+
+  coverageFor(id: string): SourceCoverage | null {
+    return this.coverage()[id] ?? null;
   }
 
   applyFilters() {

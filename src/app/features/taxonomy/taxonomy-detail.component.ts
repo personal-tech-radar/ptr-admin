@@ -40,6 +40,8 @@ export class TaxonomyDetailComponent {
   readonly coverage = signal<SourceCoverage[]>([]);
   readonly coverageLoading = signal(false);
   readonly coverageError = signal('');
+  readonly coverageUnavailable = signal(false);
+  readonly coverageSummary = signal<SourceCoverage | null>(null);
   form = { name: '', aliases: '' };
   loserId = '';
 
@@ -84,14 +86,27 @@ export class TaxonomyDetailComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.coverage.set(result.data);
+          const rows = result.data.filter((row) => this.hasCoverageContract(row));
+          this.coverage.set(rows);
+          this.coverageSummary.set(rows[0] ?? null);
+          this.coverageUnavailable.set(rows.length !== result.data.length || rows.length === 0);
           this.coverageLoading.set(false);
         },
         error: (error: unknown) => {
           this.coverageLoading.set(false);
+          this.coverageUnavailable.set(true);
           this.coverageError.set(apiError(error, 'Source coverage could not be loaded.'));
         },
       });
+  }
+
+  private hasCoverageContract(row: SourceCoverage): boolean {
+    return [
+      row.candidateSources,
+      row.activeSources,
+      row.degradedSources,
+      row.disabledSources,
+    ].every((value) => typeof value === 'number' && Number.isFinite(value));
   }
 
   save() {

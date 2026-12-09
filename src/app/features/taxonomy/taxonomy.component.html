@@ -30,7 +30,8 @@
             <tr>
               <th>Name</th>
               <th>Kind</th>
-              <th>Coverage</th>
+              <th>Candidate coverage</th>
+              <th>Operational coverage</th>
             </tr>
           </thead>
           <tbody>
@@ -43,10 +44,18 @@
                   <a [routerLink]="['/taxonomy', item.id]">{{ item.name }}</a>
                 </td>
                 <td>{{ item.kind }}</td>
-                <td>
-                  {{ item.coverage.active }} active · {{ item.coverage.degraded }} degraded ·
-                  {{ item.coverage.disabled }} disabled
-                </td>
+                @if (coverageLoading()) {
+                  <td colspan="2" class="muted">Loading coverage…</td>
+                } @else if (coverageUnavailable() || !coverageFor(item.id)) {
+                  <td colspan="2" class="muted">Unavailable — backend coverage contract absent</td>
+                } @else {
+                  <td>{{ coverageFor(item.id)?.candidateSources }} candidate sources</td>
+                  <td>
+                    {{ coverageFor(item.id)?.activeSources }} active ·
+                    {{ coverageFor(item.id)?.degradedSources }} degraded ·
+                    {{ coverageFor(item.id)?.disabledSources }} disabled
+                  </td>
+                }
               </tr>
             }
           </tbody>

@@ -43,17 +43,26 @@
         Counts are distinct sources linked to this {{ topic.kind }}. Overall totals count each
         source once.
       </p>
-      <div class="coverage-summary" aria-label="Overall source coverage">
-        <div>
-          <span>Active sources</span><strong>{{ topic.coverage.active }}</strong>
+      @if (coverageLoading()) {
+        <p class="loading" role="status">Loading coverage…</p>
+      } @else if (coverageUnavailable()) {
+        <p class="muted">Unavailable — backend coverage contract absent.</p>
+      } @else if (coverageSummary(); as summary) {
+        <div class="coverage-summary" aria-label="Overall source coverage">
+          <div>
+            <span>Candidate sources</span><strong>{{ summary.candidateSources }}</strong>
+          </div>
+          <div>
+            <span>Active sources</span><strong>{{ summary.activeSources }}</strong>
+          </div>
+          <div>
+            <span>Degraded sources</span><strong>{{ summary.degradedSources }}</strong>
+          </div>
+          <div>
+            <span>Disabled sources</span><strong>{{ summary.disabledSources }}</strong>
+          </div>
         </div>
-        <div>
-          <span>Degraded sources</span><strong>{{ topic.coverage.degraded }}</strong>
-        </div>
-        <div>
-          <span>Disabled sources</span><strong>{{ topic.coverage.disabled }}</strong>
-        </div>
-      </div>
+      }
     </section>
 
     <section
