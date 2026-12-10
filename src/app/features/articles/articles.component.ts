@@ -16,7 +16,6 @@ const filterKeys = [
   'status',
   'sourceId',
   'sourceType',
-  'sourceGroup',
   'technologyInterestId',
   'receivedFrom',
   'receivedTo',

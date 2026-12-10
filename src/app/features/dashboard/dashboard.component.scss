@@ -11,6 +11,18 @@
   flex-wrap: wrap;
   gap: 12px;
 }
+.dashboard-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.dashboard-card {
+  padding: 16px;
+}
+.dashboard-card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
 .dashboard-controls label {
   margin: 0;
 }

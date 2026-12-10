@@ -1,12 +1,7 @@
 import type { Page } from './admin-api.service';
-import type { PeriodBounds, SignalCounts } from './admin-dashboard.models';
+import type { SignalCounts } from './admin-dashboard.models';
 
-export type SourceType = 'rss' | 'atom' | 'web' | 'github_release';
-export type SourceCategory =
-  | 'backend_architecture_infra'
-  | 'engineering_deep_dives'
-  | 'node_typescript_nestjs'
-  | 'ai_engineering';
+export type SourceType = 'rss' | 'atom' | 'web';
 export type SourceStatus = 'active' | 'degraded' | 'disabled';
 export type SourceMaturity = 'candidate' | 'active';
 export type SourceEvidenceProvenance = 'scheduled_daily';
@@ -34,7 +29,6 @@ export interface AdminSource {
   name: string;
   url: string;
   type: SourceType;
-  category: SourceCategory;
   enabled: boolean;
   status: SourceStatus;
   maturity: SourceMaturity;
@@ -54,7 +48,6 @@ export interface AdminSource {
   webConfig: WebRecipe | null;
   interactionScore: number;
   includedSignalCount: number;
-  periodArticleCount: number;
 }
 
 export interface SourcePromotionEvidence {
@@ -85,9 +78,7 @@ export interface SourceCoverage {
   provenance: SourceEvidenceProvenance | null;
 }
 
-export interface SourcePage extends Page<AdminSource> {
-  period: PeriodBounds;
-}
+export type SourcePage = Page<AdminSource>;
 
 export interface SourceAttempt {
   id: string;
@@ -99,7 +90,6 @@ export interface SourceAttempt {
 }
 
 export interface SourceDetail extends AdminSource {
-  period: PeriodBounds;
   signals: SignalCounts;
   volume: {
     receivedArticles: number;
@@ -116,7 +106,6 @@ export interface CreateSource {
   name: string;
   url: string;
   type: SourceType;
-  category: SourceCategory;
 }
 
 export interface SourceCandidate {

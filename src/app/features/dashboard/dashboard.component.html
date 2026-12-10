@@ -3,6 +3,16 @@
     <h1>Dashboard</h1>
     <button class="btn outline" type="button" (click)="refresh()">Refresh</button>
   </header>
+  <div class="dashboard-controls panel">
+    <label
+      >Reporting period<select [ngModel]="period()" (ngModelChange)="setPeriod($event)">
+        <option value="24h">Last 24 hours</option>
+        <option value="7d">Last 7 days</option>
+        <option value="30d">Last 30 days</option>
+      </select></label
+    >
+    <span class="muted period-note">Period-sensitive operational and digest metrics</span>
+  </div>
   @if (error()) {
     <div class="error-box" role="alert">{{ error() }}</div>
   }
@@ -26,6 +36,54 @@
       <a class="metric" routerLink="/jobs" [queryParams]="{ state: 'failed' }"
         ><span>Failed jobs</span><strong>{{ data.failedJobs }}</strong></a
       >
+    </section>
+    <section class="dashboard-sections" aria-label="Source and digest coverage">
+      <article class="panel dashboard-card">
+        <h2>Digest directions</h2>
+        <div class="source-type-metrics">
+          <div class="metric">
+            <span>Discover</span><strong>{{ data.directions.discover }}</strong>
+          </div>
+          <div class="metric">
+            <span>Protect</span><strong>{{ data.directions.protect }}</strong>
+          </div>
+        </div>
+      </article>
+      <article class="panel dashboard-card">
+        <h2>Sources</h2>
+        <p class="muted">Maturity and operational health are separate signals.</p>
+        <div class="source-type-metrics">
+          <div class="metric">
+            <span>Active</span><strong>{{ data.sourceMetrics.active }}</strong>
+          </div>
+          <div class="metric">
+            <span>Candidate</span><strong>{{ data.sourceMetrics.candidate }}</strong>
+          </div>
+          <div class="metric">
+            <span>Degraded</span><strong>{{ data.sourceMetrics.degraded }}</strong>
+          </div>
+          <div class="metric">
+            <span>Disabled</span><strong>{{ data.sourceMetrics.disabled }}</strong>
+          </div>
+        </div>
+      </article>
+      <article class="panel dashboard-card">
+        <h2>Candidate verification</h2>
+        <div class="source-type-metrics">
+          <div class="metric">
+            <span>Pending</span><strong>{{ data.candidateMetrics.pending }}</strong>
+          </div>
+          <div class="metric">
+            <span>Verified</span><strong>{{ data.candidateMetrics.verified }}</strong>
+          </div>
+          <div class="metric">
+            <span>Rejected</span><strong>{{ data.candidateMetrics.rejected }}</strong>
+          </div>
+          <div class="metric">
+            <span>Activated</span><strong>{{ data.candidateMetrics.active }}</strong>
+          </div>
+        </div>
+      </article>
     </section>
   }
 </section>

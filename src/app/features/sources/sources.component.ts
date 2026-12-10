@@ -15,41 +15,19 @@ import { EMPTY, Observable, catchError, switchMap } from 'rxjs';
 import { AdminApiService, Page } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
-import { AdminPeriod } from '../../core/api/admin-dashboard.models';
 import { TableRowLinkDirective } from '../../shared/directives/table-row-link.directive';
-import { TaxonomyItem } from '../../core/api/admin-taxonomy.models';
 import {
   AdminSource,
   CreateSource,
   SourceCandidate,
-  SourceCategory,
   SourcePage,
   SourceType,
 } from '../../core/api/admin-source.models';
 
 type SourceTab = 'sources' | 'candidates';
 type SourceFilters = Record<string, string>;
-const sourceFilterKeys = [
-  'q',
-  'status',
-  'type',
-  'sourceGroup',
-  'category',
-  'enabled',
-  'createdFrom',
-  'createdTo',
-  'technologyInterestId',
-  'period',
-];
-const candidateFilterKeys = [
-  'status',
-  'origin',
-  'expectedSourceType',
-  'detectedType',
-  'technologyInterestId',
-  'createdFrom',
-  'createdTo',
-];
+const sourceFilterKeys = ['q', 'status', 'type', 'enabled', 'includeDeleted'];
+const candidateFilterKeys = ['status'];
 
 @Component({
   selector: 'app-sources',
@@ -75,41 +53,19 @@ export class SourcesComponent {
   readonly page = signal(1);
   readonly totalPages = signal(1);
   readonly total = signal(0);
-  readonly sourcePeriod = signal<SourcePage['period'] | null>(null);
   readonly createdId = signal<string | null>(null);
   readonly submitting = signal(false);
   readonly createError = signal('');
-  readonly taxonomyOptions = signal<TaxonomyItem[]>([]);
   filters: SourceFilters = {};
   createForm: CreateSource = {
     name: '',
     url: '',
     type: 'rss',
-    category: 'engineering_deep_dives',
   };
 
-  readonly sourceTypes: SourceType[] = ['rss', 'atom', 'web', 'github_release'];
-  readonly sourceCategories: SourceCategory[] = [
-    'backend_architecture_infra',
-    'engineering_deep_dives',
-    'node_typescript_nestjs',
-    'ai_engineering',
-  ];
+  readonly sourceTypes: SourceType[] = ['rss', 'atom', 'web'];
 
   constructor() {
-    this.api
-      .taxonomy({ page: 1, limit: 100 })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (taxonomy) => {
-          this.taxonomyOptions.set(taxonomy.data);
-        },
-        error: (error: unknown) =>
-          this.filterOptionsError.set(
-            apiError(error, 'Source filter options could not be loaded.'),
-          ),
-      });
-
     this.route.queryParamMap
       .pipe(
         switchMap((params) => {
@@ -137,7 +93,6 @@ export class SourcesComponent {
         if (this.tab() === 'sources') {
           const page = result as SourcePage;
           this.sources.set(page.data);
-          this.sourcePeriod.set(page.period);
         } else {
           this.candidates.set((result as Page<SourceCandidate>).data);
         }
@@ -222,10 +177,5 @@ export class SourcesComponent {
 
   engagement(source: AdminSource): string {
     return source.includedSignalCount > 0 ? String(source.interactionScore) : '—';
-  }
-
-  periodValue(): AdminPeriod {
-    const value = this.filters['period'];
-    return value === '7d' || value === '30d' ? value : '24h';
   }
 }

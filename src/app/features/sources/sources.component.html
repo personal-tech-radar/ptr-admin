@@ -40,37 +40,11 @@
         </select>
       </label>
       <label
-        >Group
-        <select name="sourceGroup" [(ngModel)]="filters['sourceGroup']">
-          <option value="">All</option>
-          <option value="feeds">Feeds</option>
-          <option value="web">Web</option>
-          <option value="github_release">GitHub Releases</option>
-        </select>
-      </label>
-      <label
-        >Category
-        <select name="category" [(ngModel)]="filters['category']">
-          <option value="">All</option>
-          @for (category of sourceCategories; track category) {
-            <option [value]="category">{{ category.replaceAll('_', ' ') }}</option>
-          }
-        </select>
-      </label>
-      <label
         >Enabled
         <select name="enabled" [(ngModel)]="filters['enabled']">
           <option value="">All</option>
           <option value="true">Enabled</option>
           <option value="false">Disabled</option>
-        </select>
-      </label>
-      <label
-        >Article period
-        <select name="period" [(ngModel)]="filters['period']">
-          <option value="24h">24 hours</option>
-          <option value="7d">7 days</option>
-          <option value="30d">30 days</option>
         </select>
       </label>
     } @else {
@@ -84,56 +58,7 @@
           <option value="rejected">Rejected</option>
         </select>
       </label>
-      <label
-        >Origin
-        <select name="origin" [(ngModel)]="filters['origin']">
-          <option value="">All</option>
-          <option value="user_submission">User submission</option>
-          <option value="technology">Technology</option>
-          <option value="interest">Interest</option>
-          <option value="seed">Seed</option>
-        </select>
-      </label>
-      <label
-        >Expected type
-        <select name="expectedSourceType" [(ngModel)]="filters['expectedSourceType']">
-          <option value="">All</option>
-          @for (type of sourceTypes; track type) {
-            <option [value]="type">{{ type }}</option>
-          }
-        </select>
-      </label>
-      <label
-        >Detected type
-        <select name="detectedType" [(ngModel)]="filters['detectedType']">
-          <option value="">All</option>
-          <option value="rss">RSS</option>
-          <option value="atom">Atom</option>
-          <option value="web">Web</option>
-        </select>
-      </label>
     }
-    <label
-      >Technology / interest
-      <select name="technologyInterestId" [(ngModel)]="filters['technologyInterestId']">
-        <option value="">All</option>
-        @for (item of taxonomyOptions(); track item.id) {
-          <option [value]="item.id">{{ item.name }}</option>
-        }
-      </select>
-    </label>
-    <label
-      >Created from (UTC)<input
-        name="createdFrom"
-        [(ngModel)]="filters['createdFrom']"
-        placeholder="YYYY-MM-DD or ISO time"
-    /></label>
-    <label
-      >Created to (UTC)<input
-        name="createdTo"
-        [(ngModel)]="filters['createdTo']"
-        placeholder="YYYY-MM-DD or ISO time"
-    /></label>
     <button class="btn primary" type="submit">Apply filters</button>
   </form>
 
@@ -142,14 +67,6 @@
   }
   @if (filterOptionsError()) {
     <div class="error-box" role="alert">{{ filterOptionsError() }}</div>
-  }
-  @if (tab() === 'sources' && sourcePeriod(); as bounds) {
-    <p class="muted period-hint">
-      Period article count: {{ bounds.from | date: 'medium' : 'UTC' }}–{{
-        bounds.to | date: 'medium' : 'UTC'
-      }}
-      UTC.
-    </p>
   }
   <div class="panel table-panel">
     @if (loading()) {
@@ -169,9 +86,6 @@
                 <th>Operational status</th>
                 <th>Name / domain</th>
                 <th>Type / method</th>
-                <th>Category</th>
-                <th>Period article count</th>
-                <th>Engagement</th>
                 <th>Added</th>
                 <th>Last successful fetch</th>
               </tr>
@@ -181,7 +95,6 @@
                 <tr
                   [class.new-row]="source.id === createdId()"
                   [appTableRowLink]="['/sources', source.id]"
-                  [appTableRowQueryParams]="{ period: periodValue() }"
                   [appTableRowLabel]="'Open source ' + source.name"
                 >
                   <td>
@@ -198,10 +111,7 @@
                     }}</span>
                   </td>
                   <td>
-                    <a
-                      [routerLink]="['/sources', source.id]"
-                      [queryParams]="{ period: periodValue() }"
-                      >{{ source.name }}</a
+                    <a [routerLink]="['/sources', source.id]">{{ source.name }}</a
                     ><small>{{ source.url }}</small>
                   </td>
                   <td>
@@ -212,9 +122,6 @@
                         : ''
                     }}
                   </td>
-                  <td>{{ source.category.replaceAll('_', ' ') }}</td>
-                  <td>{{ source.periodArticleCount }}</td>
-                  <td>{{ engagement(source) }}</td>
                   <td>{{ source.createdAt | date: 'mediumDate' }}</td>
                   <td>
                     {{
@@ -231,12 +138,13 @@
           <table>
             <thead>
               <tr>
-                <th>Status</th>
+                <th>Verification</th>
                 <th>URL / domain</th>
                 <th>Origin</th>
                 <th>Expected / detected type</th>
                 <th>Technology / interest</th>
-                <th>Activated source</th>
+                <th>Source maturity</th>
+                <th>Operational health</th>
                 <th>Rejection reason</th>
                 <th>Created</th>
               </tr>
@@ -270,14 +178,18 @@
                   <td>
                     @if (candidate.activatedSourceId) {
                       <span class="badge maturity-badge">{{
-                        candidate.activatedSourceMaturity || 'candidate'
+                        candidate.activatedSourceMaturity || '—'
                       }}</span>
-                      <small
-                        >{{ candidate.activatedSourceStatus || '—' }} ·
-                        {{ candidate.promotionProgress ?? 0 }}/3</small
-                      >
+                      <small>{{ candidate.promotionProgress ?? 0 }}/3 evidence</small>
                     } @else {
                       —
+                    }
+                  </td>
+                  <td>
+                    @if (candidate.activatedSourceId) {
+                      <span class="badge">{{ candidate.activatedSourceStatus || '—' }}</span>
+                    } @else {
+                      <span class="muted">Not activated</span>
                     }
                   </td>
                   <td>{{ candidate.rejectionCode || candidate.validationError || '—' }}</td>
@@ -325,12 +237,6 @@
     <select id="create-source-type" name="type" [(ngModel)]="createForm.type">
       @for (type of sourceTypes; track type) {
         <option [value]="type">{{ type }}</option>
-      }
-    </select>
-    <label for="create-source-category">Category</label>
-    <select id="create-source-category" name="category" [(ngModel)]="createForm.category">
-      @for (category of sourceCategories; track category) {
-        <option [value]="category">{{ category.replaceAll('_', ' ') }}</option>
       }
     </select>
     <div class="dialog-actions">

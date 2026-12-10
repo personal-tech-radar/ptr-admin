@@ -21,8 +21,24 @@ export interface SignalCounts {
 export interface DashboardOverview {
   users: number;
   sources: number;
+  sourceCandidates: number;
   articles: number;
   digests: number;
   failedJobs: number;
+  directions: { discover: number; protect: number };
+  sourceMetrics: {
+    total: number;
+    active: number;
+    candidate: number;
+    degraded: number;
+    disabled: number;
+  };
+  candidateMetrics: {
+    total: number;
+    pending: number;
+    verified: number;
+    rejected: number;
+    active: number;
+  };
   generatedAt: string;
 }

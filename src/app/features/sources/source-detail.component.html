@@ -50,7 +50,7 @@
           </div>
           <div>
             <dt>Category</dt>
-            <dd>{{ item.category.replaceAll('_', ' ') }}</dd>
+            <dd>{{ item.type }}</dd>
           </div>
           <div>
             <dt>Maturity</dt>
@@ -96,13 +96,6 @@
       </section>
       <section class="panel detail-section">
         <h2>Content and user signals</h2>
-        <p class="muted">
-          @if (item.period; as bounds) {
-            {{ bounds.from | date: 'medium' : 'UTC' }}–{{ bounds.to | date: 'medium' : 'UTC' }} UTC
-          } @else {
-            Selected article period
-          }
-        </p>
         <dl>
           <div>
             <dt>Articles received in period</dt>

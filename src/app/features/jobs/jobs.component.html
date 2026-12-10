@@ -88,7 +88,16 @@
                 </td>
                 <td>{{ job.attemptsMade }} / {{ job.attempts }}</td>
                 <td>{{ job.timestamp | date: 'medium' }}</td>
-                <td>{{ job.failedReason ?? '—' }}</td>
+                <td>
+                  @if (job.failedReason || job.attemptErrors.length) {
+                    <strong>{{ job.failedReason || 'Failed attempt' }}</strong>
+                    @if (job.attemptErrors.length > 1) {
+                      <small>{{ job.attemptErrors.length }} attempt errors retained</small>
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
               </tr>
             }
           </tbody>

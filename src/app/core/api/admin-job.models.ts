@@ -42,6 +42,7 @@ export interface AdminJob {
   attemptsMade: number;
   attempts: number;
   failedReason: string | null;
+  attemptErrors: string[];
   reference: JobReference | null;
 }
 export type JobPage = Page<AdminJob>;
