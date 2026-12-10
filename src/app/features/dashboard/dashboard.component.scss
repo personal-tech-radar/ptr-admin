@@ -11,18 +11,6 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.dashboard-sections {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
-}
-.dashboard-card {
-  padding: 16px;
-}
-.dashboard-card h2 {
-  margin: 0 0 8px;
-  font-size: 18px;
-}
 .dashboard-controls label {
   margin: 0;
 }
@@ -115,4 +103,39 @@
 .backend-status div {
   display: grid;
   gap: 8px;
+}
+.queue-status {
+  display: grid;
+  gap: 1px;
+  padding: 0;
+  overflow: hidden;
+}
+.queue-row {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.5fr) repeat(3, minmax(90px, 1fr));
+  gap: 12px;
+  align-items: center;
+  padding: 14px 18px;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.queue-row:last-child {
+  border-bottom: 0;
+}
+.queue-row span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.queue-row:hover,
+.queue-row:focus-visible {
+  background: color-mix(in srgb, var(--orange) 8%, transparent);
+}
+@media (max-width: 640px) {
+  .queue-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .queue-row strong {
+    grid-column: 1 / -1;
+  }
 }
