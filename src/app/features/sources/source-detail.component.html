@@ -49,8 +49,16 @@
             <dd>{{ item.type }}</dd>
           </div>
           <div>
-            <dt>Category</dt>
-            <dd>{{ item.type }}</dd>
+            <dt>Source role</dt>
+            <dd>{{ item.role }}</dd>
+          </div>
+          <div>
+            <dt>Eligible directions</dt>
+            <dd>{{ item.eligibleDirections?.join(' · ') || 'None' }}</dd>
+          </div>
+          <div>
+            <dt>Preferred direction</dt>
+            <dd>{{ item.preferredDirection || 'None' }}</dd>
           </div>
           <div>
             <dt>Maturity</dt>
@@ -186,7 +194,7 @@
               </div>
               <div>
                 <dt>Entry URLs</dt>
-                <dd>{{ recipe.entryUrls.join(', ') || 'None' }}</dd>
+                <dd>{{ recipe.entryUrls?.join(', ') || 'None' }}</dd>
               </div>
               <div>
                 <dt>Article link selector</dt>
@@ -202,11 +210,11 @@
               </div>
               <div>
                 <dt>Allowed paths</dt>
-                <dd>{{ recipe.allowedPathPatterns.join(', ') || 'None' }}</dd>
+                <dd>{{ recipe.allowedPathPatterns?.join(', ') || 'None' }}</dd>
               </div>
               <div>
                 <dt>Excluded paths</dt>
-                <dd>{{ recipe.excludedPathPatterns.join(', ') || 'None' }}</dd>
+                <dd>{{ recipe.excludedPathPatterns?.join(', ') || 'None' }}</dd>
               </div>
             </dl>
           } @else {

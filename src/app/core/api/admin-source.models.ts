@@ -18,12 +18,12 @@ export interface WebRecipe {
   preferredExtractionMethod: string | null;
   lastValidatedAt: string | null;
   sitemapUrl: string | null;
-  entryUrls: string[];
+  entryUrls: string[] | null;
   articleLinkSelector: string | null;
   articleContentSelector: string | null;
   nextPageSelector: string | null;
-  allowedPathPatterns: string[];
-  excludedPathPatterns: string[];
+  allowedPathPatterns: string[] | null;
+  excludedPathPatterns: string[] | null;
 }
 
 export interface AdminSource {
@@ -32,7 +32,7 @@ export interface AdminSource {
   url: string;
   type: SourceType;
   role: SourceRole;
-  eligibleDirections: SourceDirection[];
+  eligibleDirections: SourceDirection[] | null;
   preferredDirection: SourceDirection | null;
   enabled: boolean;
   status: SourceStatus;
@@ -121,11 +121,10 @@ export interface SourceCandidate {
   origin: 'user_submission' | 'technology' | 'interest' | 'seed';
   technologyInterestId: string | null;
   technologyInterestName: string | null;
-  expectedSourceType: SourceType | null;
   proposedName: string | null;
   relevanceReason: string | null;
   role: SourceRole;
-  eligibleDirections: SourceDirection[];
+  eligibleDirections: SourceDirection[] | null;
   preferredDirection: SourceDirection | null;
   status: 'pending' | 'verified' | 'rejected' | 'active';
   detectedType: 'rss' | 'atom' | 'web' | null;

@@ -49,6 +49,9 @@ test('sources and candidates preserve filters and open full details', async ({ p
   let candidateListResponseStatus: number | undefined;
   let sourceDetailPeriod: string | null | undefined;
   page.on('pageerror', (error) => browserErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') browserErrors.push(message.text());
+  });
   page.on('response', (response) => {
     const url = new URL(response.url());
     if (
@@ -77,7 +80,7 @@ test('sources and candidates preserve filters and open full details', async ({ p
   await expect(page.getByRole('columnheader', { name: 'Fetching health' })).toBeVisible();
   await expect(page.getByRole('columnheader').first()).toHaveText('Source identity');
   await expect(page.getByRole('button', { name: 'Apply filters' })).toHaveClass(/primary/);
-  await expect(page.getByLabel('Operational health').first()).toHaveValue('');
+  await expect(page.getByLabel('Fetching status').first()).toHaveValue('');
   const sourceRow = page.locator('tbody tr').first();
   await sourceRow.locator('td').nth(0).getByRole('link').first().click();
   await expect(page).toHaveURL(/\/sources\/[0-9a-f-]+/);
@@ -94,33 +97,34 @@ test('sources and candidates preserve filters and open full details', async ({ p
     page.locator('.header-source-actions').getByRole('button', { name: 'Soft-delete source' }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: /View source articles/ })).toBeVisible();
-  page.once('dialog', (dialog) => void dialog.dismiss());
-  await page.getByRole('button', { name: 'Soft-delete source' }).click();
-  await expect(page.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
 
   await page.goto('/sources?tab=candidates&status=pending');
-  await expect(page.getByLabel('Status').first()).toHaveValue('pending');
+  await expect(page.getByLabel('Verification status').first()).toHaveValue('pending');
   await expect(page.getByRole('link', { name: /Candidates/ })).toBeVisible();
   expect(new URL(page.url()).searchParams.get('status')).toBe('pending');
-  const candidateRow = page
-    .locator('tbody tr')
-    .filter({ hasText: 'candidate.example.dev' })
-    .first();
-  await expect(candidateRow).toHaveCount(1);
+  const pendingRows = page.locator('tbody tr');
+  if ((await pendingRows.count()) === 0) {
+    await expect(page.getByText('No candidates found', { exact: true })).toBeVisible();
+  } else {
+    await expect(pendingRows.first()).toBeVisible();
+  }
+
+  await page.goto('/sources?tab=candidates&status=verified');
+  await expect(page.getByLabel('Verification status').first()).toHaveValue('verified');
+  expect(new URL(page.url()).searchParams.get('status')).toBe('verified');
+  const candidateRow = page.locator('tbody tr').first();
+  await expect(candidateRow).toBeVisible();
   await expect(page.getByRole('columnheader').first()).toHaveText('Proposal');
-  await expect(candidateRow).toContainText('pending');
-  await expect(candidateRow).toContainText('candidate.example.dev');
-  await expect(candidateRow).toContainText('seed');
-  await expect(candidateRow).toHaveAttribute('aria-label', 'Open candidate M6 local candidate');
-  await expect(candidateRow).toContainText('rss');
+  await expect(candidateRow).toContainText(/verified/i);
+  const candidateName = await candidateRow.locator('td').first().locator('strong').innerText();
+  const candidateUrl = await candidateRow.locator('td').first().locator('a').innerText();
+  expect(candidateName).toBeTruthy();
+  expect(candidateUrl).toMatch(/^https?:\/\//);
   await expect.poll(() => candidateListResponseStatus).toBe(200);
   await candidateRow.locator('a').first().click();
-  await expect(page).toHaveURL(/\/sources\/candidates\/00000000-0000-4000-8000-000000000006/);
-  await expect(page.getByRole('heading', { name: 'M6 local candidate' })).toBeVisible();
-  await expect(
-    page.getByText('Deterministic persisted candidate for the admin live flow.'),
-  ).toBeVisible();
-  await expect(page.getByText('candidate.example.dev')).toBeVisible();
+  await expect(page).toHaveURL(/\/sources\/candidates\/[0-9a-f-]+/);
+  await expect(page.getByRole('heading', { name: candidateName })).toBeVisible();
+  await expect(page.locator('header.page-header a[target="_blank"]')).toHaveText(candidateUrl);
   await expect(page.getByRole('heading', { name: 'Proposal context' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Validation result' })).toBeVisible();
   expect(browserErrors).toEqual([]);

@@ -22,13 +22,12 @@ import {
   SourceCandidate,
   SourceDirection,
   SourcePage,
-  SourceRole,
   SourceType,
 } from '../../core/api/admin-source.models';
 
 type SourceTab = 'sources' | 'candidates';
 type SourceFilters = Record<string, string>;
-const sourceFilterKeys = ['q', 'status', 'type', 'enabled', 'includeDeleted'];
+const sourceFilterKeys = ['status', 'type', 'enabled', 'includeDeleted'];
 const candidateFilterKeys = ['status'];
 
 @Component({
@@ -66,7 +65,6 @@ export class SourcesComponent {
   };
 
   readonly sourceTypes: SourceType[] = ['rss', 'atom', 'web'];
-  readonly sourceRoles: SourceRole[] = ['editorial', 'specialist', 'operational'];
 
   constructor() {
     this.route.queryParamMap
@@ -231,10 +229,16 @@ export class SourcesComponent {
         duplicate_source: 'Already represented by an existing source',
         duplicate: 'Already represented by an existing source',
         invalid_url: 'Use a valid public source URL',
+        inaccessible: 'Could not reach the source; check the URL or availability',
         unreachable: 'Could not reach the source; check the URL or availability',
         timeout: 'The source timed out; retry when it is available',
         unsupported_type: 'The source type is not supported',
+        no_publications: 'No eligible publications were found',
         no_articles: 'No eligible articles were found',
+        extraction_failed: 'Publication content could not be extracted',
+        taxonomy_mismatch: 'The source did not match the requested taxonomy',
+        processing_failed: 'Verification processing failed; retry the candidate',
+        invalid_entry_point: 'The proposed URL is not a valid source entry point',
         blocked: 'The source blocked verification',
       };
       return rejectionReasons[candidate.rejectionCode] ?? this.label(candidate.rejectionCode);

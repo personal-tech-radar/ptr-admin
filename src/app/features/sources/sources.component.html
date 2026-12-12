@@ -34,9 +34,8 @@
 
   <form class="domain-filters panel" (ngSubmit)="applyFilters()">
     @if (tab() === 'sources') {
-      <label>Search<input name="q" [(ngModel)]="filters['q']" placeholder="Name or URL" /></label>
       <label
-        >Operational health
+        >Fetching status
         <select name="status" [(ngModel)]="filters['status']">
           <option value="">All</option>
           <option value="active">Active</option>
@@ -61,9 +60,16 @@
           <option value="false">Disabled</option>
         </select>
       </label>
+      <label
+        >Deleted sources
+        <select name="includeDeleted" [(ngModel)]="filters['includeDeleted']">
+          <option value="">Exclude deleted</option>
+          <option value="true">Include deleted</option>
+        </select>
+      </label>
     } @else {
       <label
-        >Status
+        >Verification status
         <select name="status" [(ngModel)]="filters['status']">
           <option value="">All</option>
           <option value="pending">Pending</option>
@@ -94,6 +100,9 @@
       <div class="table-wrap">
         @if (tab() === 'sources') {
           <table>
+            <caption class="visually-hidden">
+              Configured source inventory
+            </caption>
             <thead>
               <tr>
                 <th>Source identity</th>
@@ -151,10 +160,13 @@
           </table>
         } @else {
           <table>
+            <caption class="visually-hidden">
+              Source candidate proposals
+            </caption>
             <thead>
               <tr>
                 <th>Proposal</th>
-                <th>Provenance &amp; eligibility</th>
+                <th>Provenance, role &amp; eligibility</th>
                 <th>Verification</th>
                 <th>Activated source</th>
               </tr>
@@ -172,13 +184,15 @@
                     <a [routerLink]="['/sources/candidates', candidate.id]">{{
                       candidate.normalizedUrl
                     }}</a
-                    ><small>{{ candidate.domain }}</small>
+                    ><small>{{ candidate.domain }}</small
+                    ><small>Submitted {{ candidate.createdAt | date: 'mediumDate' }}</small>
                   </td>
                   <td>
                     <strong>{{ label(candidate.origin) }}</strong>
                     <small>{{
                       candidate.technologyInterestName || 'No taxonomy association'
                     }}</small>
+                    <small>{{ candidate.relevanceReason || 'No relevance reason supplied' }}</small>
                     <small
                       >{{ label(candidate.role) }} ·
                       {{ directions(candidate.eligibleDirections) }}</small
