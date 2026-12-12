@@ -47,8 +47,16 @@ test('dashboard loads real totals and links to operational sections', async ({ p
 test('sources and candidates preserve filters and open full details', async ({ page }) => {
   const browserErrors: string[] = [];
   let candidateListResponseStatus: number | undefined;
+  let sourceDetailPeriod: string | null | undefined;
   page.on('pageerror', (error) => browserErrors.push(error.message));
   page.on('response', (response) => {
+    const url = new URL(response.url());
+    if (
+      /\/admin\/sources\/[0-9a-f-]+$/.test(url.pathname) &&
+      response.request().method() === 'GET'
+    ) {
+      sourceDetailPeriod = url.searchParams.get('period');
+    }
     if (
       response.url().includes('/admin/source-candidates') &&
       response.request().method() === 'GET'
@@ -73,7 +81,8 @@ test('sources and candidates preserve filters and open full details', async ({ p
   const sourceRow = page.locator('tbody tr').first();
   await sourceRow.locator('td').nth(0).getByRole('link').first().click();
   await expect(page).toHaveURL(/\/sources\/[0-9a-f-]+/);
-  await expect(page).toHaveURL(/period=24h/);
+  await expect.poll(() => sourceDetailPeriod).toBe('24h');
+  expect(new URL(page.url()).searchParams.has('period')).toBe(false);
   await expect(page.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
   await expect(page.getByText('Daily publication evidence', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Promotion evidence' })).toBeVisible();
