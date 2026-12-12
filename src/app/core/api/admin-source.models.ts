@@ -6,6 +6,8 @@ export type SourceStatus = 'active' | 'degraded' | 'disabled';
 export type SourceMaturity = 'candidate' | 'active';
 export type SourceEvidenceProvenance = 'scheduled_daily';
 export type SourceDiscoveryOrigin = 'user_submission' | 'technology' | 'interest' | 'seed';
+export type SourceRole = 'editorial' | 'specialist' | 'operational';
+export type SourceDirection = 'discover' | 'protect';
 
 export interface SourceRef {
   id: string;
@@ -29,6 +31,9 @@ export interface AdminSource {
   name: string;
   url: string;
   type: SourceType;
+  role: SourceRole;
+  eligibleDirections: SourceDirection[];
+  preferredDirection: SourceDirection | null;
   enabled: boolean;
   status: SourceStatus;
   maturity: SourceMaturity;
@@ -119,6 +124,9 @@ export interface SourceCandidate {
   expectedSourceType: SourceType | null;
   proposedName: string | null;
   relevanceReason: string | null;
+  role: SourceRole;
+  eligibleDirections: SourceDirection[];
+  preferredDirection: SourceDirection | null;
   status: 'pending' | 'verified' | 'rejected' | 'active';
   detectedType: 'rss' | 'atom' | 'web' | null;
   proposedConfig: Record<string, unknown> | null;

@@ -64,15 +64,14 @@ test('sources and candidates preserve filters and open full details', async ({ p
   await expect(page.getByText('Period article count:', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Web method' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Last attempt' })).toHaveCount(0);
-  await expect(page.getByRole('columnheader', { name: 'Type / method' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'Maturity' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'Operational status' })).toBeVisible();
-  await expect(page.getByRole('columnheader').first()).toHaveText('Maturity');
+  await expect(page.getByRole('columnheader', { name: 'Source identity' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Maturity / progress' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Fetching health' })).toBeVisible();
+  await expect(page.getByRole('columnheader').first()).toHaveText('Source identity');
   await expect(page.getByRole('button', { name: 'Apply filters' })).toHaveClass(/primary/);
-  await expect(page.getByLabel('Lifecycle').first()).toHaveValue('');
-  await expect(page.getByLabel('Period')).toHaveValue('');
+  await expect(page.getByLabel('Operational health').first()).toHaveValue('');
   const sourceRow = page.locator('tbody tr').first();
-  await sourceRow.locator('td').nth(1).click();
+  await sourceRow.locator('td').nth(0).getByRole('link').first().click();
   await expect(page).toHaveURL(/\/sources\/[0-9a-f-]+/);
   await expect(page).toHaveURL(/period=24h/);
   await expect(page.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
@@ -99,7 +98,7 @@ test('sources and candidates preserve filters and open full details', async ({ p
     .filter({ hasText: 'candidate.example.dev' })
     .first();
   await expect(candidateRow).toHaveCount(1);
-  await expect(page.getByRole('columnheader').first()).toHaveText('Status');
+  await expect(page.getByRole('columnheader').first()).toHaveText('Proposal');
   await expect(candidateRow).toContainText('pending');
   await expect(candidateRow).toContainText('candidate.example.dev');
   await expect(candidateRow).toContainText('seed');
@@ -340,10 +339,10 @@ test('source maturity, health, promotion evidence, and discovered coverage are n
   await page.goto('/sources');
   const evidenceSourceRow = page.locator('tbody tr').filter({ hasText: 'M6 Candidate' }).first();
   await expect(evidenceSourceRow).toHaveCount(1);
-  await expect(evidenceSourceRow.locator('td').nth(0)).toContainText('active');
-  await expect(evidenceSourceRow.locator('td').nth(0)).toContainText('3/3 Daily publications');
-  await expect(evidenceSourceRow.locator('td').nth(1)).toHaveText(/active|degraded|disabled/);
-  await evidenceSourceRow.locator('td').nth(2).getByRole('link').click();
+  await expect(evidenceSourceRow.locator('td').nth(2)).toContainText('active');
+  await expect(evidenceSourceRow.locator('td').nth(2)).toContainText('3/3 Daily publications');
+  await expect(evidenceSourceRow.locator('td').nth(3)).toContainText(/active|degraded|disabled/);
+  await evidenceSourceRow.locator('td').nth(0).getByRole('link').click();
   await expect(page).toHaveURL(/\/sources\/[0-9a-f-]+/);
   await expect(page.getByRole('heading', { name: 'Lifecycle' })).toBeVisible();
   await expect(page.locator('.source-status')).toHaveText(/active|degraded|disabled/);

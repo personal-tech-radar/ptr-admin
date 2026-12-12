@@ -18,11 +18,25 @@
     >
   </nav>
 
+  @if (tab() === 'sources') {
+    <p class="tab-explanation panel">
+      <strong>Sources</strong> are active inputs to the radar. <b>Promoted</b> means the source
+      produced publications in 3 successful Daily Digests; fetching health is independent from
+      maturity. Enabled controls whether fetching is allowed.
+    </p>
+  } @else {
+    <p class="tab-explanation panel">
+      <strong>Candidates</strong> are proposed sources awaiting verification. Verification status
+      describes the proposal; a linked source has its own independent maturity and fetching health.
+      Rejection text is actionable here, while raw diagnostics remain on the candidate detail page.
+    </p>
+  }
+
   <form class="domain-filters panel" (ngSubmit)="applyFilters()">
     @if (tab() === 'sources') {
       <label>Search<input name="q" [(ngModel)]="filters['q']" placeholder="Name or URL" /></label>
       <label
-        >Lifecycle
+        >Operational health
         <select name="status" [(ngModel)]="filters['status']">
           <option value="">All</option>
           <option value="active">Active</option>
@@ -82,11 +96,10 @@
           <table>
             <thead>
               <tr>
-                <th>Maturity</th>
-                <th>Operational status</th>
-                <th>Name / domain</th>
-                <th>Type / method</th>
-                <th>Added</th>
+                <th>Source identity</th>
+                <th>Coverage &amp; role</th>
+                <th>Maturity / progress</th>
+                <th>Fetching health</th>
                 <th>Last successful fetch</th>
               </tr>
             </thead>
@@ -98,31 +111,33 @@
                   [appTableRowLabel]="'Open source ' + source.name"
                 >
                   <td>
+                    <a [routerLink]="['/sources', source.id]">{{ source.name }}</a
+                    ><small>{{ source.url }}</small>
+                    <small>{{ label(source.type) }} source</small>
+                    <small>{{ source.enabled ? 'Enabled' : 'Disabled' }} for fetching</small>
+                  </td>
+                  <td>
+                    <strong>{{ label(source.role) }}</strong>
+                    <small>{{ coverage(source) }}</small>
+                    <small>{{ directions(source.eligibleDirections) }}</small>
+                    @if (source.preferredDirection) {
+                      <small>Preferred: {{ label(source.preferredDirection) }}</small>
+                    }
+                  </td>
+                  <td>
                     <span
                       class="badge maturity-badge"
                       [class]="'badge maturity-badge ' + source.maturity"
-                      >{{ source.maturity }}</span
+                      >{{ maturityLabel(source.maturity) }}</span
                     >
                     <small>{{ source.promotionProgress }}/3 Daily publications</small>
                   </td>
                   <td>
                     <span class="badge" [class]="'badge ' + source.status">{{
-                      source.status
+                      healthLabel(source.status)
                     }}</span>
+                    <small>{{ source.consecutiveFailures }} consecutive failures</small>
                   </td>
-                  <td>
-                    <a [routerLink]="['/sources', source.id]">{{ source.name }}</a
-                    ><small>{{ source.url }}</small>
-                  </td>
-                  <td>
-                    {{ source.type
-                    }}{{
-                      source.type === 'web' && source.webConfig?.preferredExtractionMethod
-                        ? ' / ' + source.webConfig?.preferredExtractionMethod
-                        : ''
-                    }}
-                  </td>
-                  <td>{{ source.createdAt | date: 'mediumDate' }}</td>
                   <td>
                     {{
                       source.lastSuccessfulFetchAt
@@ -138,15 +153,10 @@
           <table>
             <thead>
               <tr>
+                <th>Proposal</th>
+                <th>Provenance &amp; eligibility</th>
                 <th>Verification</th>
-                <th>URL / domain</th>
-                <th>Origin</th>
-                <th>Expected / detected type</th>
-                <th>Technology / interest</th>
-                <th>Source maturity</th>
-                <th>Operational health</th>
-                <th>Rejection reason</th>
-                <th>Created</th>
+                <th>Activated source</th>
               </tr>
             </thead>
             <tbody>
@@ -158,42 +168,47 @@
                   "
                 >
                   <td>
-                    <span class="badge" [class]="'badge ' + candidate.status">{{
-                      candidate.status
-                    }}</span>
-                  </td>
-                  <td>
+                    <strong>{{ candidate.proposedName || candidate.domain }}</strong>
                     <a [routerLink]="['/sources/candidates', candidate.id]">{{
                       candidate.normalizedUrl
                     }}</a
                     ><small>{{ candidate.domain }}</small>
                   </td>
-                  <td>{{ candidate.origin.replaceAll('_', ' ') }}</td>
                   <td>
-                    {{ candidate.expectedSourceType || '—' }} / {{ candidate.detectedType || '—' }}
+                    <strong>{{ label(candidate.origin) }}</strong>
+                    <small>{{
+                      candidate.technologyInterestName || 'No taxonomy association'
+                    }}</small>
+                    <small
+                      >{{ label(candidate.role) }} ·
+                      {{ directions(candidate.eligibleDirections) }}</small
+                    >
+                    <small>{{
+                      candidate.preferredDirection
+                        ? 'Preferred: ' + label(candidate.preferredDirection)
+                        : 'No preferred direction'
+                    }}</small>
                   </td>
                   <td>
-                    {{ candidate.technologyInterestName || '—' }}
+                    <span class="badge" [class]="'badge ' + candidate.status">{{
+                      candidateStatusLabel(candidate.status)
+                    }}</span>
+                    <small>{{
+                      candidate.detectedType
+                        ? 'Detected ' + label(candidate.detectedType)
+                        : 'Type not detected'
+                    }}</small>
+                    <small>{{ candidateReason(candidate) }}</small>
                   </td>
                   <td>
                     @if (candidate.activatedSourceId) {
-                      <span class="badge maturity-badge">{{
-                        candidate.activatedSourceMaturity || '—'
-                      }}</span>
-                      <small>{{ candidate.promotionProgress ?? 0 }}/3 evidence</small>
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td>
-                    @if (candidate.activatedSourceId) {
-                      <span class="badge">{{ candidate.activatedSourceStatus || '—' }}</span>
+                      <a [routerLink]="['/sources', candidate.activatedSourceId]"
+                        >View activated source</a
+                      >
                     } @else {
                       <span class="muted">Not activated</span>
                     }
                   </td>
-                  <td>{{ candidate.rejectionCode || candidate.validationError || '—' }}</td>
-                  <td>{{ candidate.createdAt | date: 'mediumDate' }}</td>
                 </tr>
               }
             </tbody>

@@ -20,7 +20,9 @@ import {
   AdminSource,
   CreateSource,
   SourceCandidate,
+  SourceDirection,
   SourcePage,
+  SourceRole,
   SourceType,
 } from '../../core/api/admin-source.models';
 
@@ -64,6 +66,7 @@ export class SourcesComponent {
   };
 
   readonly sourceTypes: SourceType[] = ['rss', 'atom', 'web'];
+  readonly sourceRoles: SourceRole[] = ['editorial', 'specialist', 'operational'];
 
   constructor() {
     this.route.queryParamMap
@@ -177,5 +180,68 @@ export class SourcesComponent {
 
   engagement(source: AdminSource): string {
     return source.includedSignalCount > 0 ? String(source.interactionScore) : '—';
+  }
+
+  label(value: string): string {
+    return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+
+  maturityLabel(maturity: AdminSource['maturity']): string {
+    return maturity === 'active' ? 'Promoted' : 'Trial source';
+  }
+
+  healthLabel(status: AdminSource['status']): string {
+    switch (status) {
+      case 'active':
+        return 'Fetching';
+      case 'degraded':
+        return 'Needs attention';
+      case 'disabled':
+        return 'Disabled';
+    }
+  }
+
+  candidateStatusLabel(status: SourceCandidate['status']): string {
+    switch (status) {
+      case 'active':
+        return 'Activated';
+      case 'verified':
+        return 'Verified';
+      case 'rejected':
+        return 'Rejected';
+      case 'pending':
+        return 'Pending';
+    }
+  }
+
+  directions(values: SourceDirection[] | null | undefined): string {
+    return values?.length ? values.map((value) => this.label(value)).join(' · ') : 'None';
+  }
+
+  coverage(source: AdminSource): string {
+    const entries = [...source.associatedTechnologies, ...source.associatedInterests].map(
+      (entry) => entry.name,
+    );
+    return entries.length ? entries.join(' · ') : 'No taxonomy coverage';
+  }
+
+  candidateReason(candidate: SourceCandidate): string {
+    if (candidate.rejectionCode) {
+      const rejectionReasons: Record<string, string> = {
+        duplicate_source: 'Already represented by an existing source',
+        duplicate: 'Already represented by an existing source',
+        invalid_url: 'Use a valid public source URL',
+        unreachable: 'Could not reach the source; check the URL or availability',
+        timeout: 'The source timed out; retry when it is available',
+        unsupported_type: 'The source type is not supported',
+        no_articles: 'No eligible articles were found',
+        blocked: 'The source blocked verification',
+      };
+      return rejectionReasons[candidate.rejectionCode] ?? this.label(candidate.rejectionCode);
+    }
+    if (candidate.validationError) return 'Validation failed';
+    if (candidate.status === 'pending') return 'Awaiting verification';
+    if (candidate.status === 'active') return 'Accepted and activated';
+    return 'Verified';
   }
 }
