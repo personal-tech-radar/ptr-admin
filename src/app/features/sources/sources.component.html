@@ -97,18 +97,41 @@
         ><span class="muted">Adjust the filters or try again later.</span>
       </div>
     } @else {
-      <div class="table-wrap">
+      <p class="table-scroll-hint">Scroll table horizontally to see all columns →</p>
+      <div
+        class="table-wrap"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="
+          tab() === 'sources'
+            ? 'Sources table, scroll horizontally'
+            : 'Candidates table, scroll horizontally'
+        "
+      >
         @if (tab() === 'sources') {
           <table>
             <caption class="visually-hidden">
               Configured source inventory
             </caption>
+            <colgroup>
+              <col class="source-col-identity" />
+              <col class="source-col-type" />
+              <col class="source-col-enabled" />
+              <col class="source-col-coverage" />
+              <col class="source-col-directions" />
+              <col class="source-col-maturity" />
+              <col class="source-col-health" />
+              <col class="source-col-last-fetch" />
+            </colgroup>
             <thead>
               <tr>
-                <th>Source identity</th>
-                <th>Coverage &amp; role</th>
-                <th>Maturity / progress</th>
-                <th>Fetching health</th>
+                <th>Name &amp; URL</th>
+                <th>Type</th>
+                <th>Enabled</th>
+                <th>Role &amp; coverage</th>
+                <th>Eligible / preferred directions</th>
+                <th>Maturity / 3-step progress</th>
+                <th>Fetch health / failures</th>
                 <th>Last successful fetch</th>
               </tr>
             </thead>
@@ -120,18 +143,30 @@
                   [appTableRowLabel]="'Open source ' + source.name"
                 >
                   <td>
-                    <a [routerLink]="['/sources', source.id]">{{ source.name }}</a
-                    ><small>{{ source.url }}</small>
-                    <small>{{ label(source.type) }} source</small>
-                    <small>{{ source.enabled ? 'Enabled' : 'Disabled' }} for fetching</small>
+                    <a [routerLink]="['/sources', source.id]">{{ source.name }}</a>
+                    <small class="cell-url">{{ source.url }}</small>
+                  </td>
+                  <td>{{ label(source.type) }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class]="'badge ' + (source.enabled ? 'enabled' : 'disabled')"
+                    >
+                      {{ source.enabled ? 'Enabled' : 'Disabled' }}
+                    </span>
                   </td>
                   <td>
                     <strong>{{ label(source.role) }}</strong>
                     <small>{{ coverage(source) }}</small>
-                    <small>{{ directions(source.eligibleDirections) }}</small>
-                    @if (source.preferredDirection) {
-                      <small>Preferred: {{ label(source.preferredDirection) }}</small>
-                    }
+                  </td>
+                  <td>
+                    <small>Eligible: {{ directions(source.eligibleDirections) }}</small>
+                    <small
+                      >Preferred:
+                      {{
+                        source.preferredDirection ? label(source.preferredDirection) : 'None'
+                      }}</small
+                    >
                   </td>
                   <td>
                     <span
@@ -145,12 +180,17 @@
                     <span class="badge" [class]="'badge ' + source.status">{{
                       healthLabel(source.status)
                     }}</span>
-                    <small>{{ source.consecutiveFailures }} consecutive failures</small>
+                    <small class="failure-count"
+                      >{{ source.consecutiveFailures }} consecutive failures</small
+                    >
+                    @if (source.lastError) {
+                      <small class="failure-reason">{{ source.lastError }}</small>
+                    }
                   </td>
-                  <td>
+                  <td class="date-cell">
                     {{
                       source.lastSuccessfulFetchAt
-                        ? (source.lastSuccessfulFetchAt | date: 'medium')
+                        ? (source.lastSuccessfulFetchAt | date: 'yyyy.MM.dd HH:mm')
                         : '—'
                     }}
                   </td>
@@ -163,12 +203,24 @@
             <caption class="visually-hidden">
               Source candidate proposals
             </caption>
+            <colgroup>
+              <col class="candidate-col-identity" />
+              <col class="candidate-col-origin" />
+              <col class="candidate-col-role" />
+              <col class="candidate-col-verification" />
+              <col class="candidate-col-reason" />
+              <col class="candidate-col-activated" />
+              <col class="candidate-col-submitted" />
+            </colgroup>
             <thead>
               <tr>
-                <th>Proposal</th>
-                <th>Provenance, role &amp; eligibility</th>
-                <th>Verification</th>
+                <th>Name &amp; URL</th>
+                <th>Origin &amp; taxonomy</th>
+                <th>Role / directions</th>
+                <th>Verification / detected type</th>
+                <th>Reason</th>
                 <th>Activated source</th>
+                <th>Submitted</th>
               </tr>
             </thead>
             <tbody>
@@ -181,27 +233,25 @@
                 >
                   <td>
                     <strong>{{ candidate.proposedName || candidate.domain }}</strong>
-                    <a [routerLink]="['/sources/candidates', candidate.id]">{{
+                    <a class="cell-url" [routerLink]="['/sources/candidates', candidate.id]">{{
                       candidate.normalizedUrl
-                    }}</a
-                    ><small>{{ candidate.domain }}</small
-                    ><small>Submitted {{ candidate.createdAt | date: 'mediumDate' }}</small>
+                    }}</a>
                   </td>
                   <td>
                     <strong>{{ label(candidate.origin) }}</strong>
                     <small>{{
                       candidate.technologyInterestName || 'No taxonomy association'
                     }}</small>
-                    <small>{{ candidate.relevanceReason || 'No relevance reason supplied' }}</small>
+                  </td>
+                  <td>
+                    <strong>{{ label(candidate.role) }}</strong>
+                    <small>Eligible: {{ directions(candidate.eligibleDirections) }}</small>
                     <small
-                      >{{ label(candidate.role) }} ·
-                      {{ directions(candidate.eligibleDirections) }}</small
+                      >Preferred:
+                      {{
+                        candidate.preferredDirection ? label(candidate.preferredDirection) : 'None'
+                      }}</small
                     >
-                    <small>{{
-                      candidate.preferredDirection
-                        ? 'Preferred: ' + label(candidate.preferredDirection)
-                        : 'No preferred direction'
-                    }}</small>
                   </td>
                   <td>
                     <span class="badge" [class]="'badge ' + candidate.status">{{
@@ -212,6 +262,9 @@
                         ? 'Detected ' + label(candidate.detectedType)
                         : 'Type not detected'
                     }}</small>
+                  </td>
+                  <td class="reason-cell">
+                    <span>{{ candidate.relevanceReason || 'No relevance reason supplied' }}</span>
                     <small>{{ candidateReason(candidate) }}</small>
                   </td>
                   <td>
@@ -219,10 +272,24 @@
                       <a [routerLink]="['/sources', candidate.activatedSourceId]"
                         >View activated source</a
                       >
+                      <small>
+                        {{
+                          candidate.activatedSourceStatus
+                            ? label(candidate.activatedSourceStatus)
+                            : 'Status unavailable'
+                        }}
+                        ·
+                        {{
+                          candidate.activatedSourceMaturity
+                            ? maturityLabel(candidate.activatedSourceMaturity)
+                            : 'Maturity unavailable'
+                        }}
+                      </small>
                     } @else {
                       <span class="muted">Not activated</span>
                     }
                   </td>
+                  <td class="date-cell">{{ candidate.createdAt | date: 'yyyy.MM.dd' }}</td>
                 </tr>
               }
             </tbody>

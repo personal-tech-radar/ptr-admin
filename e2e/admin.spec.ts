@@ -75,10 +75,19 @@ test('sources and candidates preserve filters and open full details', async ({ p
   await expect(page.getByText('Period article count:', { exact: false })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Web method' })).toHaveCount(0);
   await expect(page.getByRole('columnheader', { name: 'Last attempt' })).toHaveCount(0);
-  await expect(page.getByRole('columnheader', { name: 'Source identity' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'Maturity / progress' })).toBeVisible();
-  await expect(page.getByRole('columnheader', { name: 'Fetching health' })).toBeVisible();
-  await expect(page.getByRole('columnheader').first()).toHaveText('Source identity');
+  for (const header of [
+    'Name & URL',
+    'Type',
+    'Enabled',
+    'Role & coverage',
+    'Eligible / preferred directions',
+    'Maturity / 3-step progress',
+    'Fetch health / failures',
+    'Last successful fetch',
+  ]) {
+    await expect(page.getByRole('columnheader', { name: header })).toBeVisible();
+  }
+  await expect(page.getByRole('columnheader').first()).toHaveText('Name & URL');
   await expect(page.getByRole('button', { name: 'Apply filters' })).toHaveClass(/primary/);
   await expect(page.getByLabel('Fetching status').first()).toHaveValue('');
   const sourceRow = page.locator('tbody tr').first();
@@ -114,7 +123,18 @@ test('sources and candidates preserve filters and open full details', async ({ p
   expect(new URL(page.url()).searchParams.get('status')).toBe('verified');
   const candidateRow = page.locator('tbody tr').first();
   await expect(candidateRow).toBeVisible();
-  await expect(page.getByRole('columnheader').first()).toHaveText('Proposal');
+  for (const header of [
+    'Name & URL',
+    'Origin & taxonomy',
+    'Role / directions',
+    'Verification / detected type',
+    'Reason',
+    'Activated source',
+    'Submitted',
+  ]) {
+    await expect(page.getByRole('columnheader', { name: header })).toBeVisible();
+  }
+  await expect(page.getByRole('columnheader').first()).toHaveText('Name & URL');
   await expect(candidateRow).toContainText(/verified/i);
   const candidateName = await candidateRow.locator('td').first().locator('strong').innerText();
   const candidateUrl = await candidateRow.locator('td').first().locator('a').innerText();
