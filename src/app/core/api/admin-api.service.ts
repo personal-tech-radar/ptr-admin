@@ -6,11 +6,13 @@ import { ArticleDetail, ArticlePage } from './admin-article.models';
 import { CreateTaxonomyResponse, TaxonomyItem, TaxonomyPage } from './admin-taxonomy.models';
 import { AdminJob, JobPage, QueueSummaryMap } from './admin-job.models';
 import {
-  AdminDigest,
+  AdminPreviewResult,
   DigestArchive,
   DigestArchivePage,
   DigestDetail,
   DigestPage,
+  AdminReplayDailyResult,
+  AdminReplayWorkweekResult,
 } from './admin-digest.models';
 import {
   AdminUser,
@@ -196,7 +198,16 @@ export class AdminApiService {
     return this.http.get<DigestArchive>(this.url(`/admin/digest-archive/${id}`));
   }
   triggerDigest(body: { userId: string; type: 'daily' | 'weekly' }) {
-    return this.http.post<AdminDigest>(this.url('/admin/digests/trigger'), body);
+    return this.http.post<AdminPreviewResult>(this.url('/admin/digests/trigger'), body);
+  }
+  replayDaily(body: { userId: string; date: string }) {
+    return this.http.post<AdminReplayDailyResult>(this.url('/admin/digests/replay-daily'), body);
+  }
+  replayWorkweek(body: { userId: string; friday: string }) {
+    return this.http.post<AdminReplayWorkweekResult>(
+      this.url('/admin/digests/replay-workweek'),
+      body,
+    );
   }
   resendDigest(id: string) {
     return this.http.post(this.url(`/admin/digests/${id}/resend`), {});

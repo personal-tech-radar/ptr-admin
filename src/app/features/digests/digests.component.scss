@@ -29,6 +29,33 @@
   min-width: 200px;
   margin: 0;
 }
+.dated-replay {
+  border-top: 1px solid var(--border);
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.dated-replay h3 {
+  margin: 0 0 6px;
+}
+.replay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-top: 14px;
+}
+.replay-actions label {
+  min-width: 190px;
+}
+.field-error {
+  flex-basis: 100%;
+  margin: -4px 0 0;
+  color: var(--danger, #b42318);
+}
+.replay-result {
+  margin: 14px 0 0;
+  overflow-wrap: anywhere;
+}
 td a {
   color: var(--orange);
 }

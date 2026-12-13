@@ -66,3 +66,21 @@ export interface DigestArchive extends DigestArchiveSummary {
 }
 export type DigestPage = Page<AdminDigest>;
 export type DigestArchivePage = Page<DigestArchiveSummary>;
+
+export interface AdminPreviewResult {
+  accepted: true;
+  digestId: string;
+}
+
+export interface AdminReplayDailyResult {
+  accepted: true;
+  date: string;
+  digestId: string;
+}
+
+export interface AdminReplayWorkweekResult {
+  accepted: true;
+  friday: string;
+  dailyDigestIds: string[];
+  weeklyDigestId: string;
+}
