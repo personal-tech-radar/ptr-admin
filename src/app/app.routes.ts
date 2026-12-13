@@ -34,6 +34,22 @@ export const routes: Routes = [
           import('./features/users/users.component').then((m) => m.UsersComponent),
       },
       {
+        path: 'digest-archive/:id',
+        title: 'Archived digest',
+        loadComponent: () =>
+          import('./features/digests/digest-archive-detail.component').then(
+            (m) => m.DigestArchiveDetailComponent,
+          ),
+      },
+      {
+        path: 'digest-archive',
+        title: 'Digest archive',
+        loadComponent: () =>
+          import('./features/digests/digest-archive.component').then(
+            (m) => m.DigestArchiveComponent,
+          ),
+      },
+      {
         path: 'digests/:id',
         title: 'Digest detail',
         loadComponent: () =>
@@ -108,6 +124,28 @@ export const routes: Routes = [
         title: 'Sources',
         loadComponent: () =>
           import('./features/sources/sources.component').then((m) => m.SourcesComponent),
+      },
+      {
+        path: 'info-pages/new',
+        title: 'New information page',
+        loadComponent: () =>
+          import('./features/info-pages/info-page-editor.component').then(
+            (m) => m.InfoPageEditorComponent,
+          ),
+      },
+      {
+        path: 'info-pages/:id',
+        title: 'Edit information page',
+        loadComponent: () =>
+          import('./features/info-pages/info-page-editor.component').then(
+            (m) => m.InfoPageEditorComponent,
+          ),
+      },
+      {
+        path: 'info-pages',
+        title: 'Information pages',
+        loadComponent: () =>
+          import('./features/info-pages/info-pages.component').then((m) => m.InfoPagesComponent),
       },
       {
         path: 'admins',

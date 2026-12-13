@@ -41,47 +41,72 @@
       <h2 id="topic-coverage-heading">Source coverage</h2>
       <p class="muted">
         Counts are distinct sources linked to this {{ topic.kind }}. Overall totals count each
-        source once; a source can appear under more than one stream.
+        source once.
       </p>
-      <div class="coverage-summary" aria-label="Overall source coverage">
-        <div>
-          <span>Active sources</span><strong>{{ topic.coverage.active }}</strong>
+      @if (coverageLoading()) {
+        <p class="loading" role="status">Loading coverage…</p>
+      } @else if (coverageUnavailable()) {
+        <p class="muted">Unavailable — backend coverage contract absent.</p>
+      } @else if (coverageSummary(); as summary) {
+        <div class="coverage-summary" aria-label="Overall source coverage">
+          <div>
+            <span>Candidate sources</span><strong>{{ summary.candidateSources }}</strong>
+          </div>
+          <div>
+            <span>Active sources</span><strong>{{ summary.activeSources }}</strong>
+          </div>
+          <div>
+            <span>Degraded sources</span><strong>{{ summary.degradedSources }}</strong>
+          </div>
+          <div>
+            <span>Disabled sources</span><strong>{{ summary.disabledSources }}</strong>
+          </div>
         </div>
-        <div>
-          <span>Degraded sources</span><strong>{{ topic.coverage.degraded }}</strong>
-        </div>
-        <div>
-          <span>Disabled sources</span><strong>{{ topic.coverage.disabled }}</strong>
-        </div>
-      </div>
-      @if (topic.relatedStreams.length) {
-        <div class="table-wrap stream-coverage">
+      }
+    </section>
+
+    <section
+      class="panel topic-coverage evidence-coverage"
+      aria-labelledby="coverage-evidence-heading"
+    >
+      <h2 id="coverage-evidence-heading">Discovered and observed associations</h2>
+      <p class="muted">
+        Discovered records show how this taxonomy entry was associated with a source. Observed count
+        is the number of distinct source-taxonomy observations; it is not an onboarding candidate
+        count.
+      </p>
+      @if (coverageError()) {
+        <div class="error-box" role="alert">{{ coverageError() }}</div>
+      } @else if (coverageLoading()) {
+        <div class="loading" role="status">Loading association evidence…</div>
+      } @else if (coverage().length === 0) {
+        <p class="muted">No discovered source associations.</p>
+      } @else {
+        <div class="table-wrap">
           <table>
-            <caption>
-              Source counts for each associated content stream. A source may be counted in multiple
-              streams.
-            </caption>
             <thead>
               <tr>
-                <th>Content stream</th>
-                <th>Active sources</th>
-                <th>Degraded sources</th>
-                <th>Disabled sources</th>
+                <th>Association</th>
+                <th>Discovered</th>
+                <th>Observed sources</th>
+                <th>Operational coverage</th>
+                <th>Provenance</th>
               </tr>
             </thead>
             <tbody>
-              @for (stream of topic.relatedStreams; track stream.id) {
+              @for (row of coverage(); track row.technologyInterestId + (row.origin || '')) {
                 <tr>
+                  <td>Taxonomy source association</td>
                   <td>
-                    <a
-                      [routerLink]="['/sources']"
-                      [queryParams]="{ technologyInterestId: topic.id, streamId: stream.id }"
-                      >{{ stream.name }}</a
-                    >
+                    {{ row.discoveredAt ? (row.discoveredAt | date: 'medium') : '—'
+                    }}<br /><small>{{ row.origin || '—' }}</small>
                   </td>
-                  <td>{{ stream.coverage.active }}</td>
-                  <td>{{ stream.coverage.degraded }}</td>
-                  <td>{{ stream.coverage.disabled }}</td>
+                  <td>{{ row.observationCount }}</td>
+                  <td>
+                    {{ row.activeSources }} active · {{ row.degradedSources }} degraded ·
+                    {{ row.disabledSources }} disabled
+                  </td>
+                  <td>{{ row.provenance || '—' }}</td>
                 </tr>
               }
             </tbody>
@@ -89,7 +114,6 @@
         </div>
       }
     </section>
-
     <form class="panel topic-edit" (ngSubmit)="save()">
       <h2>Edit topic</h2>
       <label>Name<input name="name" required [(ngModel)]="form.name" /></label
@@ -115,7 +139,7 @@
       </button>
     </form>
   }
-  <dialog #discoverDialog class="discover-dialog" aria-labelledby="discover-title">
+  <dialog #discoverDialog class="discover-dialog modal-centered" aria-labelledby="discover-title">
     <h2 id="discover-title">Confirm source discovery</h2>
     @if (item(); as topic) {
       <p>Queue source discovery for {{ topic.name }}?</p>

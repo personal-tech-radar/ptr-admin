@@ -49,8 +49,26 @@
             <dd>{{ item.type }}</dd>
           </div>
           <div>
-            <dt>Category</dt>
-            <dd>{{ item.category.replaceAll('_', ' ') }}</dd>
+            <dt>Source role</dt>
+            <dd>{{ item.role }}</dd>
+          </div>
+          <div>
+            <dt>Eligible directions</dt>
+            <dd>{{ item.eligibleDirections?.join(' · ') || 'None' }}</dd>
+          </div>
+          <div>
+            <dt>Preferred direction</dt>
+            <dd>{{ item.preferredDirection || 'None' }}</dd>
+          </div>
+          <div>
+            <dt>Maturity</dt>
+            <dd>
+              <span class="badge maturity-badge">{{ item.maturity }}</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Daily publication evidence</dt>
+            <dd>{{ item.promotionProgress }}/3 distinct publications</dd>
           </div>
           <div>
             <dt>Enabled</dt>
@@ -86,32 +104,26 @@
       </section>
       <section class="panel detail-section">
         <h2>Content and user signals</h2>
-        <p class="muted">
-          {{ item.period.from | date: 'medium' : 'UTC' }}–{{
-            item.period.to | date: 'medium' : 'UTC'
-          }}
-          UTC
-        </p>
         <dl>
           <div>
             <dt>Articles received in period</dt>
-            <dd>{{ item.volume.receivedArticles }}</dd>
+            <dd>{{ item.volume?.receivedArticles ?? 0 }}</dd>
           </div>
           <div>
             <dt>Total retained articles</dt>
-            <dd>{{ item.volume.totalArticles }}</dd>
+            <dd>{{ item.volume?.totalArticles ?? 0 }}</dd>
           </div>
           <div>
             <dt>Successful attempts</dt>
-            <dd>{{ item.volume.successfulAttempts }}</dd>
+            <dd>{{ item.volume?.successfulAttempts ?? 0 }}</dd>
           </div>
           <div>
             <dt>Failed attempts</dt>
-            <dd>{{ item.volume.failedAttempts }}</dd>
+            <dd>{{ item.volume?.failedAttempts ?? 0 }}</dd>
           </div>
           <div>
             <dt>Publications processed</dt>
-            <dd>{{ item.volume.publicationsProcessed }}</dd>
+            <dd>{{ item.volume?.publicationsProcessed ?? 0 }}</dd>
           </div>
           <div>
             <dt>Interaction score</dt>
@@ -119,19 +131,19 @@
           </div>
           <div>
             <dt>Opens</dt>
-            <dd>{{ item.signals.opened }}</dd>
+            <dd>{{ item.signals?.opened ?? 0 }}</dd>
           </div>
           <div>
             <dt>Saves</dt>
-            <dd>{{ item.signals.saved }}</dd>
+            <dd>{{ item.signals?.saved ?? 0 }}</dd>
           </div>
           <div>
             <dt>Useful feedback</dt>
-            <dd>{{ item.signals.useful }}</dd>
+            <dd>{{ item.signals?.useful ?? 0 }}</dd>
           </div>
           <div>
             <dt>Not useful feedback</dt>
-            <dd>{{ item.signals.notUseful }}</dd>
+            <dd>{{ item.signals?.notUseful ?? 0 }}</dd>
           </div>
         </dl>
         <a class="text-link" [attr.href]="'/articles?sourceId=' + item.id"
@@ -139,7 +151,7 @@
         >
       </section>
       <section class="panel detail-section">
-        <h2>Taxonomy and streams</h2>
+        <h2>Taxonomy associations</h2>
         <h3>Technologies</h3>
         <ul>
           @for (entry of item.associatedTechnologies; track entry.id) {
@@ -154,14 +166,6 @@
             <li>{{ entry.name }}</li>
           } @empty {
             <li>No interests</li>
-          }
-        </ul>
-        <h3>Streams</h3>
-        <ul>
-          @for (entry of item.associatedStreams; track entry.id) {
-            <li>{{ entry.key }}</li>
-          } @empty {
-            <li>No streams</li>
           }
         </ul>
       </section>
@@ -190,7 +194,7 @@
               </div>
               <div>
                 <dt>Entry URLs</dt>
-                <dd>{{ recipe.entryUrls.join(', ') || 'None' }}</dd>
+                <dd>{{ recipe.entryUrls?.join(', ') || 'None' }}</dd>
               </div>
               <div>
                 <dt>Article link selector</dt>
@@ -206,11 +210,11 @@
               </div>
               <div>
                 <dt>Allowed paths</dt>
-                <dd>{{ recipe.allowedPathPatterns.join(', ') || 'None' }}</dd>
+                <dd>{{ recipe.allowedPathPatterns?.join(', ') || 'None' }}</dd>
               </div>
               <div>
                 <dt>Excluded paths</dt>
-                <dd>{{ recipe.excludedPathPatterns.join(', ') || 'None' }}</dd>
+                <dd>{{ recipe.excludedPathPatterns?.join(', ') || 'None' }}</dd>
               </div>
             </dl>
           } @else {
@@ -221,9 +225,49 @@
         </section>
       }
     </div>
+    <section
+      class="panel detail-section promotion-evidence"
+      aria-labelledby="promotion-evidence-heading"
+    >
+      <h2 id="promotion-evidence-heading">Promotion evidence</h2>
+      <p class="muted">
+        A source becomes Active after three distinct qualifying publications appear in successfully
+        sent Daily Digests. Operational status remains separate.
+      </p>
+      @if (evidenceError()) {
+        <div class="error-box" role="alert">{{ evidenceError() }}</div>
+      } @else if (evidenceLoading()) {
+        <div class="loading" role="status">Loading promotion evidence…</div>
+      } @else if (evidence().length === 0) {
+        <p class="muted">No qualifying Daily publication evidence recorded.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th>Digest period</th>
+                <th>First successful delivery</th>
+                <th>Provenance</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of evidence(); track entry.id) {
+                <tr>
+                  <td>{{ entry.articleTitle }}</td>
+                  <td>{{ entry.digestPeriodKey }}</td>
+                  <td>{{ entry.firstSuccessAt | date: 'medium' }}</td>
+                  <td>{{ entry.provenance.replaceAll('_', ' ') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
     <section class="panel detail-section">
       <h2>Recent ingestion attempts</h2>
-      @if (item.recentAttempts.length === 0) {
+      @if ((item.recentAttempts?.length ?? 0) === 0) {
         <p class="muted">No retained attempts.</p>
       } @else {
         <div class="table-wrap">
@@ -238,7 +282,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (attempt of item.recentAttempts; track attempt.id) {
+              @for (attempt of item.recentAttempts ?? []; track attempt.id) {
                 <tr>
                   <td>{{ attempt.succeeded ? 'Succeeded' : 'Failed' }}</td>
                   <td>{{ attempt.startedAt | date: 'medium' }}</td>

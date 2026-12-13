@@ -3,16 +3,7 @@ import type { Page } from './admin-api.service';
 export interface UserSelection {
   id: string;
   name: string;
-  kind?: string;
-  key?: string;
-}
-export interface UserActivity {
-  active: boolean;
-  opens: number;
-  saves: number;
-  usefulFeedback: number;
-  notUsefulFeedback: number;
-  total: number;
+  kind: 'technology' | 'interest';
 }
 export interface AdminUser {
   id: string;
@@ -20,22 +11,25 @@ export interface AdminUser {
   displayName: string;
   githubUrl: string | null;
   timezone: string | null;
-  level: string | null;
-  dailyDigestEnabled: boolean;
-  weeklyDigestEnabled: boolean;
   emailVerifiedAt: string | null;
   onboardingCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
 export interface AdminUserListItem extends AdminUser {
-  periodActivity: UserActivity;
   selectedTechnologies: UserSelection[];
   selectedInterests: UserSelection[];
-  selectedStreams: UserSelection[];
 }
-export interface UserPage extends Page<AdminUserListItem> {
-  activityWindow: { from: string; to: string; semantics: string };
+// The users endpoint returns only AdminUser fields. The list component enriches each row with
+// selections from the separate, paginated taxonomy relationship endpoint before rendering it.
+export type UserPage = Page<AdminUserListItem>;
+export interface UserTechnologyInterestSelection {
+  userId: string;
+  userEmail: string;
+  technologyInterestId: string;
+  technologyInterestName: string;
+  technologyInterestKind: 'technology' | 'interest';
+  createdAt: string;
 }
 export interface SourcePreference {
   id: string;

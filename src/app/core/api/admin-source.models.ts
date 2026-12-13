@@ -1,33 +1,29 @@
 import type { Page } from './admin-api.service';
-import type { PeriodBounds, SignalCounts } from './admin-dashboard.models';
+import type { SignalCounts } from './admin-dashboard.models';
 
-export type SourceType = 'rss' | 'atom' | 'web' | 'github_release';
-export type SourceCategory =
-  | 'backend_architecture_infra'
-  | 'engineering_deep_dives'
-  | 'node_typescript_nestjs'
-  | 'ai_engineering';
+export type SourceType = 'rss' | 'atom' | 'web';
 export type SourceStatus = 'active' | 'degraded' | 'disabled';
+export type SourceMaturity = 'candidate' | 'active';
+export type SourceEvidenceProvenance = 'scheduled_daily';
+export type SourceDiscoveryOrigin = 'user_submission' | 'technology' | 'interest' | 'seed';
+export type SourceRole = 'editorial' | 'specialist' | 'operational';
+export type SourceDirection = 'discover' | 'protect';
 
 export interface SourceRef {
   id: string;
   name: string;
-}
-export interface StreamRef {
-  id: string;
-  key: string;
 }
 export interface WebRecipe {
   preferredDiscoveryMethod: string | null;
   preferredExtractionMethod: string | null;
   lastValidatedAt: string | null;
   sitemapUrl: string | null;
-  entryUrls: string[];
+  entryUrls: string[] | null;
   articleLinkSelector: string | null;
   articleContentSelector: string | null;
   nextPageSelector: string | null;
-  allowedPathPatterns: string[];
-  excludedPathPatterns: string[];
+  allowedPathPatterns: string[] | null;
+  excludedPathPatterns: string[] | null;
 }
 
 export interface AdminSource {
@@ -35,9 +31,14 @@ export interface AdminSource {
   name: string;
   url: string;
   type: SourceType;
-  category: SourceCategory;
+  role: SourceRole;
+  eligibleDirections: SourceDirection[] | null;
+  preferredDirection: SourceDirection | null;
   enabled: boolean;
   status: SourceStatus;
+  maturity: SourceMaturity;
+  promotionEvidenceCount: number;
+  promotionProgress: number;
   consecutiveFailures: number;
   lastSuccessfulFetchAt: string | null;
   lastAttemptAt: string | null;
@@ -45,7 +46,6 @@ export interface AdminSource {
   processedArticleCount: number;
   associatedTechnologies: SourceRef[];
   associatedInterests: SourceRef[];
-  associatedStreams: StreamRef[];
   trustScore: number;
   lastCheckedAt: string | null;
   createdAt: string;
@@ -53,16 +53,40 @@ export interface AdminSource {
   webConfig: WebRecipe | null;
   interactionScore: number;
   includedSignalCount: number;
-  periodArticleCount: number;
 }
 
-export interface SourcePage extends Page<AdminSource> {
-  period: PeriodBounds;
+export interface SourcePromotionEvidence {
+  id: string;
+  sourceId: string;
+  sourceName: string;
+  articleId: string;
+  articleTitle: string;
+  digestId: string;
+  digestPeriodKey: string;
+  provenance: SourceEvidenceProvenance;
+  firstSuccessAt: string;
+  evidenceCount: number;
+  promotionProgress: number;
 }
+
+export interface SourceCoverage {
+  technologyInterestId: string;
+  name: string;
+  kind: 'technology' | 'interest';
+  activeSources: number;
+  degradedSources: number;
+  disabledSources: number;
+  candidateSources: number;
+  observationCount: number;
+  origin: SourceDiscoveryOrigin | null;
+  discoveredAt: string | null;
+  provenance: SourceEvidenceProvenance | null;
+}
+
+export type SourcePage = Page<AdminSource>;
 
 export interface SourceAttempt {
   id: string;
-  streamIds: string[];
   startedAt: string;
   completedAt: string | null;
   succeeded: boolean;
@@ -71,7 +95,6 @@ export interface SourceAttempt {
 }
 
 export interface SourceDetail extends AdminSource {
-  period: PeriodBounds;
   signals: SignalCounts;
   volume: {
     receivedArticles: number;
@@ -88,7 +111,6 @@ export interface CreateSource {
   name: string;
   url: string;
   type: SourceType;
-  category: SourceCategory;
 }
 
 export interface SourceCandidate {
@@ -99,17 +121,20 @@ export interface SourceCandidate {
   origin: 'user_submission' | 'technology' | 'interest' | 'seed';
   technologyInterestId: string | null;
   technologyInterestName: string | null;
-  contentStreamId: string | null;
-  contentStreamName: string | null;
-  expectedSourceType: SourceType | null;
   proposedName: string | null;
   relevanceReason: string | null;
-  status: 'pending' | 'rejected' | 'active';
+  role: SourceRole;
+  eligibleDirections: SourceDirection[] | null;
+  preferredDirection: SourceDirection | null;
+  status: 'pending' | 'verified' | 'rejected' | 'active';
   detectedType: 'rss' | 'atom' | 'web' | null;
   proposedConfig: Record<string, unknown> | null;
   validationError: string | null;
   rejectionCode: string | null;
   activatedSourceId: string | null;
+  activatedSourceStatus?: SourceStatus | null;
+  activatedSourceMaturity?: SourceMaturity | null;
+  promotionProgress?: number | null;
   lastValidatedAt: string | null;
   createdAt: string;
   updatedAt: string;

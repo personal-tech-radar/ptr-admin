@@ -1,9 +1,16 @@
 import { DatePipe, DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminApiService } from '../../core/api/admin-api.service';
-import { DigestDetail } from '../../core/api/admin-digest.models';
+import { DigestDetail, DigestItem } from '../../core/api/admin-digest.models';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
 
@@ -24,6 +31,29 @@ export class DigestDetailComponent {
   readonly loading = signal(true);
   readonly pending = signal(false);
   readonly error = signal('');
+  readonly groupedItems = computed(() => {
+    const items = [...(this.digest()?.items ?? [])].sort((a, b) => a.position - b.position);
+    return [
+      {
+        id: 'discover',
+        direction: 'discover' as const,
+        title: 'Discover',
+        items: items.filter((item) => item.direction === 'discover'),
+      },
+      {
+        id: 'protect',
+        direction: 'protect' as const,
+        title: 'Protect',
+        items: items.filter((item) => item.direction === 'protect'),
+      },
+    ].filter((group) => group.items.length);
+  });
+  readonly provenanceLabel = (item: DigestItem) =>
+    item.isCandidate === true
+      ? 'Candidate source'
+      : item.isCandidate === false
+        ? 'Active source'
+        : 'Provenance unavailable for this item';
 
   constructor() {
     this.load();

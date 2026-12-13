@@ -1,0 +1,12 @@
+.archive-page {
+  display: grid;
+  gap: 18px;
+}
+.archive-page > a,
+.archive-page a:not(.btn) {
+  color: var(--orange);
+  overflow-wrap: anywhere;
+}
+.archive-page .panel {
+  padding: 20px;
+}

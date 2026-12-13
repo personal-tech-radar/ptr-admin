@@ -11,23 +11,27 @@
     <p class="error-box" role="alert">{{ summaryError() }}</p>
   }
   <section class="queue-grid" aria-label="Queue state counts">
-    @for (queue of summary(); track queue.queue) {
-      <article class="stat-card">
-        <h2>{{ queue.queue }}</h2>
-        <p>Waiting {{ queue.waiting }} · Active {{ queue.active }} · Delayed {{ queue.delayed }}</p>
-        <p>
-          Paused {{ queue.paused }} · Prioritized {{ queue.prioritized }} · Failed
-          {{ queue.failed }}
-        </p>
-      </article>
+    @for (queueName of queueNames; track queueName) {
+      @if (summary()[queueName]; as queue) {
+        <article class="stat-card">
+          <h2>{{ queueName }}</h2>
+          <p>
+            Waiting {{ queue.waiting }} · Active {{ queue.active }} · Delayed {{ queue.delayed }}
+          </p>
+          <p>
+            Paused {{ queue.paused }} · Prioritized {{ queue.prioritized }} · Failed
+            {{ queue.failed }}
+          </p>
+        </article>
+      }
     }
   </section>
   <form class="job-filters panel" (ngSubmit)="applyFilters()">
     <label
       >Queue<select name="queue" [(ngModel)]="filters['queue']">
         <option value="">All queues</option>
-        @for (item of summary(); track item.queue) {
-          <option [value]="item.queue">{{ item.queue }}</option>
+        @for (item of queueNames; track item) {
+          <option [value]="item">{{ item }}</option>
         }
       </select></label
     ><label
@@ -84,7 +88,16 @@
                 </td>
                 <td>{{ job.attemptsMade }} / {{ job.attempts }}</td>
                 <td>{{ job.timestamp | date: 'medium' }}</td>
-                <td>{{ job.failedReason ?? '—' }}</td>
+                <td>
+                  @if (job.failedReason || job.attemptErrors.length) {
+                    <strong>{{ job.failedReason || 'Failed attempt' }}</strong>
+                    @if (job.attemptErrors.length > 1) {
+                      <small>{{ job.attemptErrors.length }} attempt errors retained</small>
+                    }
+                  } @else {
+                    —
+                  }
+                </td>
               </tr>
             }
           </tbody>

@@ -14,7 +14,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
-import { TaxonomyItem } from '../../core/api/admin-taxonomy.models';
+import { normalizeTaxonomyItem, TaxonomyItem } from '../../core/api/admin-taxonomy.models';
+import { SourceCoverage } from '../../core/api/admin-source.models';
 
 @Component({
   selector: 'app-taxonomy-detail',
@@ -36,6 +37,11 @@ export class TaxonomyDetailComponent {
   readonly pending = signal(false);
   readonly error = signal('');
   readonly discoverError = signal('');
+  readonly coverage = signal<SourceCoverage[]>([]);
+  readonly coverageLoading = signal(false);
+  readonly coverageError = signal('');
+  readonly coverageUnavailable = signal(false);
+  readonly coverageSummary = signal<SourceCoverage | null>(null);
   form = { name: '', aliases: '' };
   loserId = '';
 
@@ -51,10 +57,12 @@ export class TaxonomyDetailComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.options.update((items) => [...items, ...result.data]);
-          const found = result.data.find((entry) => entry.id === id);
+          const items = result.data.map(normalizeTaxonomyItem);
+          this.options.update((current) => [...current, ...items]);
+          const found = items.find((entry) => entry.id === id);
           if (found) {
             this.item.set(found);
+            this.loadCoverage(id);
             this.form = { name: found.name, aliases: found.aliases.join(', ') };
           }
           if (page < result.meta.totalPages) this.loadPage(page + 1);
@@ -68,6 +76,37 @@ export class TaxonomyDetailComponent {
           this.error.set(apiError(error, 'Topic could not be loaded.'));
         },
       });
+  }
+
+  private loadCoverage(id: string) {
+    if (this.coverageLoading() || this.coverage().length) return;
+    this.coverageLoading.set(true);
+    this.api
+      .sourceCoverage({ technologyInterestId: id, page: 1, limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          const rows = result.data.filter((row) => this.hasCoverageContract(row));
+          this.coverage.set(rows);
+          this.coverageSummary.set(rows[0] ?? null);
+          this.coverageUnavailable.set(rows.length !== result.data.length || rows.length === 0);
+          this.coverageLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.coverageLoading.set(false);
+          this.coverageUnavailable.set(true);
+          this.coverageError.set(apiError(error, 'Source coverage could not be loaded.'));
+        },
+      });
+  }
+
+  private hasCoverageContract(row: SourceCoverage): boolean {
+    return [
+      row.candidateSources,
+      row.activeSources,
+      row.degradedSources,
+      row.disabledSources,
+    ].every((value) => typeof value === 'number' && Number.isFinite(value));
   }
 
   save() {

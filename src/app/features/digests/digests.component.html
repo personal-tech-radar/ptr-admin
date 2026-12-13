@@ -2,6 +2,7 @@
   <header class="page-header">
     <div>
       <h1>Digests</h1>
+      <a class="btn outline" routerLink="/digest-archive">View archive</a>
     </div>
   </header>
   @if (error()) {
@@ -81,7 +82,6 @@
               <th>Recipient</th>
               <th>Type</th>
               <th>Delivery mode</th>
-              <th>Article count</th>
               <th>Period</th>
               <th>Created</th>
               <th>Sent</th>
@@ -117,7 +117,6 @@
                     Scheduled
                   }
                 </td>
-                <td>{{ digest.articleCount }}</td>
                 <td>
                   {{ digest.periodStart | date: 'shortDate' }} –
                   {{ digest.periodEnd | date: 'shortDate' }}
@@ -182,6 +181,79 @@
           Create preview for administrator
         </button>
       </form>
+      <div class="dated-replay" aria-labelledby="dated-replay-title">
+        <h3 id="dated-replay-title">Replay a completed date</h3>
+        <p class="muted">
+          These actions create administrator previews for
+          <strong>your authenticated administrator email</strong> only. A workweek prepares six
+          snapshots (Monday–Friday Daily plus Friday Weekly) and queues delivery only when a
+          snapshot has not already been sent; it never sends to the selected user.
+        </p>
+        <div class="replay-actions">
+          <label
+            >Completed local date<input
+              name="replayDate"
+              type="date"
+              [(ngModel)]="replayDate"
+              required
+          /></label>
+          <button
+            class="btn outline"
+            type="button"
+            [disabled]="pending() || !previewUserId || !replayDate"
+            (click)="replayDatedDaily()"
+          >
+            Replay Daily date
+          </button>
+          <label
+            >Completed Friday<input
+              name="replayFriday"
+              type="date"
+              [(ngModel)]="replayFriday"
+              (ngModelChange)="validateReplayFriday($event)"
+              [attr.aria-describedby]="replayFridayError() ? 'replay-friday-error' : null"
+              [attr.aria-invalid]="replayFridayError() ? 'true' : null"
+              required
+          /></label>
+          @if (replayFridayError()) {
+            <p class="field-error" id="replay-friday-error" role="alert">
+              {{ replayFridayError() }}
+            </p>
+          }
+          <button
+            class="btn primary"
+            type="button"
+            [disabled]="pending() || !previewUserId || !replayFriday || replayFridayError()"
+            (click)="replayWorkweek()"
+          >
+            Replay workweek
+          </button>
+        </div>
+        @if (dailyReplay(); as replay) {
+          <p class="replay-result" role="status">
+            Daily {{ replay.date }}: {{ replay.accepted ? 'accepted' : 'not accepted' }} ·
+            <a [routerLink]="['/digests', replay.digestId]">View digest {{ replay.digestId }}</a>
+          </p>
+        }
+        @if (workweekReplay(); as replay) {
+          <div class="replay-result" role="status">
+            <p>
+              Workweek ending {{ replay.friday }}:
+              {{ replay.accepted ? 'accepted' : 'not accepted' }}.
+            </p>
+            <p>
+              Existing snapshots are reused where available; delivery is queued only for unsent
+              snapshots. Daily snapshots:
+              @for (digestId of replay.dailyDigestIds; track digestId; let last = $last) {
+                <a [routerLink]="['/digests', digestId]">{{ digestId }}</a
+                >{{ last ? '' : ', ' }}
+              }
+              · Weekly snapshot:
+              <a [routerLink]="['/digests', replay.weeklyDigestId]">{{ replay.weeklyDigestId }}</a>
+            </p>
+          </div>
+        }
+      </div>
     } @else if (userSearch && !pending()) {
       <p class="muted">Search for a user to create a preview.</p>
     }

@@ -53,25 +53,14 @@
             <dd>{{ item.timezone ?? '—' }}</dd>
           </div>
           <div>
-            <dt>Level</dt>
-            <dd>{{ item.level ?? '—' }}</dd>
-          </div>
-          <div>
             <dt>GitHub</dt>
             <dd>{{ item.githubUrl ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt>Daily / weekly digest</dt>
-            <dd>
-              {{ item.dailyDigestEnabled ? 'On' : 'Off' }} /
-              {{ item.weeklyDigestEnabled ? 'On' : 'Off' }}
-            </dd>
           </div>
         </dl>
       </section>
       <section class="panel">
         <h2>Selections</h2>
-        @if (listItem(); as selected) {
+        @if (selections(); as selected) {
           <dl>
             <div>
               <dt>Technologies</dt>
@@ -93,16 +82,6 @@
                 }
               </dd>
             </div>
-            <div>
-              <dt>Streams</dt>
-              <dd>
-                @for (entry of selected.selectedStreams; track entry.id) {
-                  <span class="chip">{{ entry.name }}</span>
-                } @empty {
-                  —
-                }
-              </dd>
-            </div>
           </dl>
         } @else {
           <p class="muted">Selections unavailable.</p>
@@ -110,18 +89,6 @@
       </section>
       <section class="panel">
         <h2>Activity</h2>
-        @if (listItem(); as selected) {
-          <p>
-            Last seven days:
-            @if (!selected.periodActivity.active) {
-              Inactive
-            } @else {
-              {{ selected.periodActivity.opens }} opens · {{ selected.periodActivity.saves }} saves
-              · {{ selected.periodActivity.usefulFeedback }} useful ·
-              {{ selected.periodActivity.notUsefulFeedback }} not useful
-            }
-          </p>
-        }
         <h3>Recent opens</h3>
         <ul>
           @for (event of opens(); track event.id) {

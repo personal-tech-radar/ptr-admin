@@ -59,6 +59,18 @@
           <dt>Error</dt>
           <dd>{{ item.failedReason ?? '—' }}</dd>
         </div>
+        @if (item.attemptErrors.length) {
+          <div>
+            <dt>Attempt errors</dt>
+            <dd>
+              <ul>
+                @for (error of item.attemptErrors; track $index) {
+                  <li>{{ error }}</li>
+                }
+              </ul>
+            </dd>
+          </div>
+        }
       </dl>
     </section>
     @if (cancellableStates.includes(item.state)) {

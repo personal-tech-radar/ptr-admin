@@ -18,11 +18,24 @@
     >
   </nav>
 
+  @if (tab() === 'sources') {
+    <p class="tab-explanation panel">
+      <strong>Sources</strong> are active inputs to the radar. <b>Promoted</b> means the source
+      produced publications in 3 successful Daily Digests; fetching health is independent from
+      maturity. Enabled controls whether fetching is allowed.
+    </p>
+  } @else {
+    <p class="tab-explanation panel">
+      <strong>Candidates</strong> are proposed sources awaiting verification. Verification status
+      describes the proposal; a linked source has its own independent maturity and fetching health.
+      Rejection text is actionable here, while raw diagnostics remain on the candidate detail page.
+    </p>
+  }
+
   <form class="domain-filters panel" (ngSubmit)="applyFilters()">
     @if (tab() === 'sources') {
-      <label>Search<input name="q" [(ngModel)]="filters['q']" placeholder="Name or URL" /></label>
       <label
-        >Lifecycle
+        >Fetching status
         <select name="status" [(ngModel)]="filters['status']">
           <option value="">All</option>
           <option value="active">Active</option>
@@ -40,24 +53,6 @@
         </select>
       </label>
       <label
-        >Group
-        <select name="sourceGroup" [(ngModel)]="filters['sourceGroup']">
-          <option value="">All</option>
-          <option value="feeds">Feeds</option>
-          <option value="web">Web</option>
-          <option value="github_release">GitHub Releases</option>
-        </select>
-      </label>
-      <label
-        >Category
-        <select name="category" [(ngModel)]="filters['category']">
-          <option value="">All</option>
-          @for (category of sourceCategories; track category) {
-            <option [value]="category">{{ category.replaceAll('_', ' ') }}</option>
-          }
-        </select>
-      </label>
-      <label
         >Enabled
         <select name="enabled" [(ngModel)]="filters['enabled']">
           <option value="">All</option>
@@ -66,82 +61,24 @@
         </select>
       </label>
       <label
-        >Article period
-        <select name="period" [(ngModel)]="filters['period']">
-          <option value="24h">24 hours</option>
-          <option value="7d">7 days</option>
-          <option value="30d">30 days</option>
+        >Deleted sources
+        <select name="includeDeleted" [(ngModel)]="filters['includeDeleted']">
+          <option value="">Exclude deleted</option>
+          <option value="true">Include deleted</option>
         </select>
       </label>
     } @else {
       <label
-        >Status
+        >Verification status
         <select name="status" [(ngModel)]="filters['status']">
           <option value="">All</option>
           <option value="pending">Pending</option>
+          <option value="verified">Verified</option>
           <option value="active">Active</option>
           <option value="rejected">Rejected</option>
         </select>
       </label>
-      <label
-        >Origin
-        <select name="origin" [(ngModel)]="filters['origin']">
-          <option value="">All</option>
-          <option value="user_submission">User submission</option>
-          <option value="technology">Technology</option>
-          <option value="interest">Interest</option>
-          <option value="seed">Seed</option>
-        </select>
-      </label>
-      <label
-        >Expected type
-        <select name="expectedSourceType" [(ngModel)]="filters['expectedSourceType']">
-          <option value="">All</option>
-          @for (type of sourceTypes; track type) {
-            <option [value]="type">{{ type }}</option>
-          }
-        </select>
-      </label>
-      <label
-        >Detected type
-        <select name="detectedType" [(ngModel)]="filters['detectedType']">
-          <option value="">All</option>
-          <option value="rss">RSS</option>
-          <option value="atom">Atom</option>
-          <option value="web">Web</option>
-        </select>
-      </label>
     }
-    <label
-      >Technology / interest
-      <select name="technologyInterestId" [(ngModel)]="filters['technologyInterestId']">
-        <option value="">All</option>
-        @for (item of taxonomyOptions(); track item.id) {
-          <option [value]="item.id">{{ item.name }}</option>
-        }
-      </select>
-    </label>
-    <label
-      >Stream
-      <select name="streamId" [(ngModel)]="filters['streamId']">
-        <option value="">All</option>
-        @for (item of streamOptions(); track item.id) {
-          <option [value]="item.id">{{ item.name }}</option>
-        }
-      </select>
-    </label>
-    <label
-      >Created from (UTC)<input
-        name="createdFrom"
-        [(ngModel)]="filters['createdFrom']"
-        placeholder="YYYY-MM-DD or ISO time"
-    /></label>
-    <label
-      >Created to (UTC)<input
-        name="createdTo"
-        [(ngModel)]="filters['createdTo']"
-        placeholder="YYYY-MM-DD or ISO time"
-    /></label>
     <button class="btn primary" type="submit">Apply filters</button>
   </form>
 
@@ -150,14 +87,6 @@
   }
   @if (filterOptionsError()) {
     <div class="error-box" role="alert">{{ filterOptionsError() }}</div>
-  }
-  @if (tab() === 'sources' && sourcePeriod(); as bounds) {
-    <p class="muted period-hint">
-      Period article count: {{ bounds.from | date: 'medium' : 'UTC' }}–{{
-        bounds.to | date: 'medium' : 'UTC'
-      }}
-      UTC.
-    </p>
   }
   <div class="panel table-panel">
     @if (loading()) {
@@ -168,18 +97,41 @@
         ><span class="muted">Adjust the filters or try again later.</span>
       </div>
     } @else {
-      <div class="table-wrap">
+      <p class="table-scroll-hint">Scroll table horizontally to see all columns →</p>
+      <div
+        class="table-wrap"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="
+          tab() === 'sources'
+            ? 'Sources table, scroll horizontally'
+            : 'Candidates table, scroll horizontally'
+        "
+      >
         @if (tab() === 'sources') {
           <table>
+            <caption class="visually-hidden">
+              Configured source inventory
+            </caption>
+            <colgroup>
+              <col class="source-col-identity" />
+              <col class="source-col-type" />
+              <col class="source-col-enabled" />
+              <col class="source-col-coverage" />
+              <col class="source-col-directions" />
+              <col class="source-col-maturity" />
+              <col class="source-col-health" />
+              <col class="source-col-last-fetch" />
+            </colgroup>
             <thead>
               <tr>
-                <th>Status</th>
-                <th>Name / domain</th>
-                <th>Type / method</th>
-                <th>Category</th>
-                <th>Period article count</th>
-                <th>Engagement</th>
-                <th>Added</th>
+                <th>Name &amp; URL</th>
+                <th>Type</th>
+                <th>Enabled</th>
+                <th>Role &amp; coverage</th>
+                <th>Eligible / preferred directions</th>
+                <th>Maturity / 3-step progress</th>
+                <th>Fetch health / failures</th>
                 <th>Last successful fetch</th>
               </tr>
             </thead>
@@ -188,37 +140,57 @@
                 <tr
                   [class.new-row]="source.id === createdId()"
                   [appTableRowLink]="['/sources', source.id]"
-                  [appTableRowQueryParams]="{ period: periodValue() }"
                   [appTableRowLabel]="'Open source ' + source.name"
                 >
                   <td>
+                    <a [routerLink]="['/sources', source.id]">{{ source.name }}</a>
+                    <small class="cell-url">{{ source.url }}</small>
+                  </td>
+                  <td>{{ label(source.type) }}</td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class]="'badge ' + (source.enabled ? 'enabled' : 'disabled')"
+                    >
+                      {{ source.enabled ? 'Enabled' : 'Disabled' }}
+                    </span>
+                  </td>
+                  <td>
+                    <strong>{{ label(source.role) }}</strong>
+                    <small>{{ coverage(source) }}</small>
+                  </td>
+                  <td>
+                    <small>Eligible: {{ directions(source.eligibleDirections) }}</small>
+                    <small
+                      >Preferred:
+                      {{
+                        source.preferredDirection ? label(source.preferredDirection) : 'None'
+                      }}</small
+                    >
+                  </td>
+                  <td>
+                    <span
+                      class="badge maturity-badge"
+                      [class]="'badge maturity-badge ' + source.maturity"
+                      >{{ maturityLabel(source.maturity) }}</span
+                    >
+                    <small>{{ source.promotionProgress }}/3 Daily publications</small>
+                  </td>
+                  <td>
                     <span class="badge" [class]="'badge ' + source.status">{{
-                      source.status
+                      healthLabel(source.status)
                     }}</span>
+                    <small class="failure-count"
+                      >{{ source.consecutiveFailures }} consecutive failures</small
+                    >
+                    @if (source.lastError) {
+                      <small class="failure-reason">{{ source.lastError }}</small>
+                    }
                   </td>
-                  <td>
-                    <a
-                      [routerLink]="['/sources', source.id]"
-                      [queryParams]="{ period: periodValue() }"
-                      >{{ source.name }}</a
-                    ><small>{{ source.url }}</small>
-                  </td>
-                  <td>
-                    {{ source.type
-                    }}{{
-                      source.type === 'web' && source.webConfig?.preferredExtractionMethod
-                        ? ' / ' + source.webConfig?.preferredExtractionMethod
-                        : ''
-                    }}
-                  </td>
-                  <td>{{ source.category.replaceAll('_', ' ') }}</td>
-                  <td>{{ source.periodArticleCount }}</td>
-                  <td>{{ engagement(source) }}</td>
-                  <td>{{ source.createdAt | date: 'mediumDate' }}</td>
-                  <td>
+                  <td class="date-cell">
                     {{
                       source.lastSuccessfulFetchAt
-                        ? (source.lastSuccessfulFetchAt | date: 'medium')
+                        ? (source.lastSuccessfulFetchAt | date: 'yyyy.MM.dd HH:mm')
                         : '—'
                     }}
                   </td>
@@ -228,15 +200,27 @@
           </table>
         } @else {
           <table>
+            <caption class="visually-hidden">
+              Source candidate proposals
+            </caption>
+            <colgroup>
+              <col class="candidate-col-identity" />
+              <col class="candidate-col-origin" />
+              <col class="candidate-col-role" />
+              <col class="candidate-col-verification" />
+              <col class="candidate-col-reason" />
+              <col class="candidate-col-activated" />
+              <col class="candidate-col-submitted" />
+            </colgroup>
             <thead>
               <tr>
-                <th>Status</th>
-                <th>URL / domain</th>
-                <th>Origin</th>
-                <th>Expected / detected type</th>
-                <th>Technology / stream</th>
-                <th>Rejection reason</th>
-                <th>Created</th>
+                <th>Name &amp; URL</th>
+                <th>Origin &amp; taxonomy</th>
+                <th>Role / directions</th>
+                <th>Verification / detected type</th>
+                <th>Reason</th>
+                <th>Activated source</th>
+                <th>Submitted</th>
               </tr>
             </thead>
             <tbody>
@@ -248,26 +232,64 @@
                   "
                 >
                   <td>
-                    <span class="badge" [class]="'badge ' + candidate.status">{{
-                      candidate.status
-                    }}</span>
-                  </td>
-                  <td>
-                    <a [routerLink]="['/sources/candidates', candidate.id]">{{
+                    <strong>{{ candidate.proposedName || candidate.domain }}</strong>
+                    <a class="cell-url" [routerLink]="['/sources/candidates', candidate.id]">{{
                       candidate.normalizedUrl
-                    }}</a
-                    ><small>{{ candidate.domain }}</small>
-                  </td>
-                  <td>{{ candidate.origin.replaceAll('_', ' ') }}</td>
-                  <td>
-                    {{ candidate.expectedSourceType || '—' }} / {{ candidate.detectedType || '—' }}
+                    }}</a>
                   </td>
                   <td>
-                    {{ candidate.technologyInterestName || '—' }} /
-                    {{ candidate.contentStreamName || '—' }}
+                    <strong>{{ label(candidate.origin) }}</strong>
+                    <small>{{
+                      candidate.technologyInterestName || 'No taxonomy association'
+                    }}</small>
                   </td>
-                  <td>{{ candidate.rejectionCode || candidate.validationError || '—' }}</td>
-                  <td>{{ candidate.createdAt | date: 'mediumDate' }}</td>
+                  <td>
+                    <strong>{{ label(candidate.role) }}</strong>
+                    <small>Eligible: {{ directions(candidate.eligibleDirections) }}</small>
+                    <small
+                      >Preferred:
+                      {{
+                        candidate.preferredDirection ? label(candidate.preferredDirection) : 'None'
+                      }}</small
+                    >
+                  </td>
+                  <td>
+                    <span class="badge" [class]="'badge ' + candidate.status">{{
+                      candidateStatusLabel(candidate.status)
+                    }}</span>
+                    <small>{{
+                      candidate.detectedType
+                        ? 'Detected ' + label(candidate.detectedType)
+                        : 'Type not detected'
+                    }}</small>
+                  </td>
+                  <td class="reason-cell">
+                    <span>{{ candidate.relevanceReason || 'No relevance reason supplied' }}</span>
+                    <small>{{ candidateReason(candidate) }}</small>
+                  </td>
+                  <td>
+                    @if (candidate.activatedSourceId) {
+                      <a [routerLink]="['/sources', candidate.activatedSourceId]"
+                        >View activated source</a
+                      >
+                      <small>
+                        {{
+                          candidate.activatedSourceStatus
+                            ? label(candidate.activatedSourceStatus)
+                            : 'Status unavailable'
+                        }}
+                        ·
+                        {{
+                          candidate.activatedSourceMaturity
+                            ? maturityLabel(candidate.activatedSourceMaturity)
+                            : 'Maturity unavailable'
+                        }}
+                      </small>
+                    } @else {
+                      <span class="muted">Not activated</span>
+                    }
+                  </td>
+                  <td class="date-cell">{{ candidate.createdAt | date: 'yyyy.MM.dd' }}</td>
                 </tr>
               }
             </tbody>
@@ -298,7 +320,7 @@
   </div>
 </section>
 
-<dialog #createDialog class="create-dialog" aria-labelledby="create-source-title">
+<dialog #createDialog class="create-dialog modal-centered" aria-labelledby="create-source-title">
   <h2 id="create-source-title">Add source</h2>
   <p class="muted">Web sources discover their processing recipe from the supplied URL.</p>
   @if (createError()) {
@@ -311,12 +333,6 @@
     <select id="create-source-type" name="type" [(ngModel)]="createForm.type">
       @for (type of sourceTypes; track type) {
         <option [value]="type">{{ type }}</option>
-      }
-    </select>
-    <label for="create-source-category">Category</label>
-    <select id="create-source-category" name="category" [(ngModel)]="createForm.category">
-      @for (category of sourceCategories; track category) {
-        <option [value]="category">{{ category.replaceAll('_', ' ') }}</option>
       }
     </select>
     <div class="dialog-actions">

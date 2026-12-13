@@ -20,7 +20,7 @@
             [class.failed]="item.status === 'failed'"
             >{{ item.status }}</span
           >
-          · {{ item.articleCount }} articles
+          · {{ item.items.length }} articles
         </p>
       </div>
       <button class="btn outline" type="button" [disabled]="pending()" (click)="resend()">
@@ -37,7 +37,7 @@
               @if (item.userId) {
                 <a [routerLink]="['/users', item.userId]">{{ item.userEmail ?? item.userId }}</a>
               } @else {
-                {{ item.userEmail ?? 'Unavailable for legacy record' }}
+                {{ item.userEmail ?? 'Unknown recipient' }}
               }
             </dd>
           </div>
@@ -67,78 +67,64 @@
             <dt>Sent</dt>
             <dd>{{ item.sentAt ? (item.sentAt | date: 'medium') : '—' }}</dd>
           </div>
-          @if (item.intro) {
-            <div class="digest-intro">
-              <dt>Introduction</dt>
-              <dd>{{ item.intro }}</dd>
-            </div>
-          }
         </dl>
-      </section>
-      <section class="panel">
-        <h2>Stream pages</h2>
-        @if (item.streamPages.length) {
-          <ul class="stream-pages">
-            @for (stream of item.streamPages; track stream.id) {
-              <li>
-                <a [href]="stream.url" target="_blank" rel="noopener noreferrer"
-                  >{{ stream.streamName }} ↗</a
-                >
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="muted">No stream pages stored.</p>
-        }
       </section>
       <section class="panel">
         <h2>Included articles</h2>
         @if (item.items.length) {
-          <ol class="digest-articles">
-            @for (article of item.items; track article.id) {
-              <li class="digest-article">
-                <p class="article-position">Article {{ article.position }}</p>
-                <h3>
-                  <a [routerLink]="['/articles', article.articleId]">{{ article.article.title }}</a>
+          <div class="digest-groups">
+            @for (group of groupedItems(); track group.id) {
+              <section class="digest-group" [attr.aria-labelledby]="'digest-group-' + group.id">
+                <h3 [id]="'digest-group-' + group.id">
+                  {{ group.title }} <span class="group-count">({{ group.items.length }})</span>
                 </h3>
-                @if (article.shortDescription) {
-                  <p class="article-summary">{{ article.shortDescription }}</p>
-                } @else {
-                  <p class="article-summary muted">
-                    Short description unavailable for this stored template.
-                  </p>
-                }
-                @if (article.scoreBreakdown; as scores) {
-                  <dl class="score-breakdown" aria-label="Article score breakdown">
-                    <div>
-                      <dt>Quality</dt>
-                      <dd>{{ scores.qualityScore }}</dd>
-                    </div>
-                    <div>
-                      <dt>Recency</dt>
-                      <dd>{{ scores.recencyScore }}</dd>
-                    </div>
-                    <div>
-                      <dt>Technology</dt>
-                      <dd>{{ scores.technologyMatch }}</dd>
-                    </div>
-                    <div>
-                      <dt>Interest</dt>
-                      <dd>{{ scores.interestMatch }}</dd>
-                    </div>
-                    <div>
-                      <dt>Complexity</dt>
-                      <dd>{{ scores.complexityMatch }}</dd>
-                    </div>
-                    <div>
-                      <dt>Source preference</dt>
-                      <dd>{{ scores.sourcePreferenceAdjustment }}</dd>
-                    </div>
-                  </dl>
-                }
-              </li>
+                <ol class="digest-articles">
+                  @for (article of group.items; track article.id) {
+                    <li class="digest-article">
+                      <div class="article-meta">
+                        <p class="article-position">Article {{ article.position }}</p>
+                        <span class="badge direction-badge">{{ group.title }}</span>
+                        <span class="badge provenance-badge">{{ provenanceLabel(article) }}</span>
+                      </div>
+                      <h4>
+                        <a [routerLink]="['/articles', article.articleId]">{{
+                          article.article.title
+                        }}</a>
+                      </h4>
+                      @if (article.scoreBreakdown; as scores) {
+                        <dl class="score-breakdown" aria-label="Article score breakdown">
+                          <div>
+                            <dt>Quality</dt>
+                            <dd>{{ scores.qualityScore }}</dd>
+                          </div>
+                          <div>
+                            <dt>Recency</dt>
+                            <dd>{{ scores.recencyScore }}</dd>
+                          </div>
+                          <div>
+                            <dt>Technology</dt>
+                            <dd>{{ scores.technologyMatch }}</dd>
+                          </div>
+                          <div>
+                            <dt>Interest</dt>
+                            <dd>{{ scores.interestMatch }}</dd>
+                          </div>
+                          <div>
+                            <dt>Complexity</dt>
+                            <dd>{{ scores.complexityMatch }}</dd>
+                          </div>
+                          <div>
+                            <dt>Source preference</dt>
+                            <dd>{{ scores.sourcePreferenceAdjustment }}</dd>
+                          </div>
+                        </dl>
+                      }
+                    </li>
+                  }
+                </ol>
+              </section>
             }
-          </ol>
+          </div>
         } @else {
           <p class="muted">No articles were included.</p>
         }

@@ -3,26 +3,16 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
-import { EMPTY, catchError, switchMap } from 'rxjs';
+import { EMPTY, catchError, forkJoin, map, switchMap } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { apiError } from '../../core/api/api-error';
-import { AdminUserListItem, UserPage } from '../../core/api/admin-user.models';
+import { AdminUserListItem, UserSelection } from '../../core/api/admin-user.models';
+import {
+  loadAllUserTechnologyInterestSelections,
+  USER_SELECTION_PAGE_SIZE,
+} from './user-taxonomy-pagination';
 
-const filterKeys = [
-  'email',
-  'registeredFrom',
-  'registeredTo',
-  'verified',
-  'verifiedFrom',
-  'verifiedTo',
-  'onboardingCompleted',
-  'onboardingFrom',
-  'onboardingTo',
-  'activityPeriod',
-  'activityFrom',
-  'activityTo',
-  'eventType',
-];
+const filterKeys = ['email', 'includeDeleted'];
 
 @Component({
   selector: 'app-users',
@@ -37,7 +27,6 @@ export class UsersComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   readonly users = signal<AdminUserListItem[]>([]);
-  readonly activityWindow = signal<UserPage['activityWindow'] | null>(null);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly page = signal(1);
@@ -53,7 +42,37 @@ export class UsersComponent {
           this.filters = Object.fromEntries(filterKeys.map((key) => [key, params.get(key) ?? '']));
           this.loading.set(true);
           this.error.set('');
-          return this.api.users(this.query(params)).pipe(
+          return forkJoin({
+            users: this.api.users(this.query(params)),
+            selections: loadAllUserTechnologyInterestSelections((page) =>
+              this.api.userTechnologyInterestSelections({ page, limit: USER_SELECTION_PAGE_SIZE }),
+            ),
+          }).pipe(
+            map(({ users, selections }) => ({
+              ...users,
+              data: users.data.map((user): AdminUserListItem => {
+                const userSelections = selections.filter(
+                  (selection) => selection.userId === user.id,
+                );
+                return {
+                  ...user,
+                  selectedTechnologies: userSelections
+                    .filter((selection) => selection.technologyInterestKind === 'technology')
+                    .map((selection): UserSelection => ({
+                      id: selection.technologyInterestId,
+                      name: selection.technologyInterestName,
+                      kind: 'technology',
+                    })),
+                  selectedInterests: userSelections
+                    .filter((selection) => selection.technologyInterestKind === 'interest')
+                    .map((selection): UserSelection => ({
+                      id: selection.technologyInterestId,
+                      name: selection.technologyInterestName,
+                      kind: 'interest',
+                    })),
+                };
+              }),
+            })),
             catchError((error: unknown) => {
               this.loading.set(false);
               this.error.set(apiError(error, 'User data could not be loaded.'));
@@ -65,7 +84,6 @@ export class UsersComponent {
       )
       .subscribe((result) => {
         this.users.set(result.data);
-        this.activityWindow.set(result.activityWindow);
         this.total.set(result.meta.total);
         this.totalPages.set(Math.max(1, result.meta.totalPages));
         this.loading.set(false);
@@ -111,9 +129,5 @@ export class UsersComponent {
         ...user.selectedInterests.map((item) => item.name),
       ].join(', ') || '—'
     );
-  }
-
-  streamSelectionLabels(user: AdminUserListItem): string {
-    return user.selectedStreams.map((item) => item.name).join(', ') || '—';
   }
 }

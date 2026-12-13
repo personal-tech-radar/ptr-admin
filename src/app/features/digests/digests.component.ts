@@ -5,7 +5,11 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
-import { AdminDigest } from '../../core/api/admin-digest.models';
+import {
+  AdminDigest,
+  AdminReplayDailyResult,
+  AdminReplayWorkweekResult,
+} from '../../core/api/admin-digest.models';
 import { AdminUserListItem } from '../../core/api/admin-user.models';
 import { apiError } from '../../core/api/api-error';
 import { ToastService } from '../../core/toast.service';
@@ -23,6 +27,24 @@ const filterKeys = [
   'updatedFrom',
   'updatedTo',
 ];
+
+export function replayFridayValidationMessage(value: string): string {
+  if (!value) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return 'Enter a date in YYYY-MM-DD format.';
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (year === 0 || month < 1 || month > 12 || day < 1 || day > daysInMonth) {
+    return 'Enter a real calendar date.';
+  }
+  if (new Date(Date.UTC(year, month - 1, day)).getUTCDay() !== 5) {
+    return 'Choose a Friday.';
+  }
+  return '';
+}
 
 @Component({
   selector: 'app-digests',
@@ -49,6 +71,11 @@ export class DigestsComponent {
   userSearch = '';
   previewUserId = '';
   previewType: 'daily' | 'weekly' = 'daily';
+  replayDate = '';
+  replayFriday = '';
+  readonly replayFridayError = signal('');
+  readonly dailyReplay = signal<AdminReplayDailyResult | null>(null);
+  readonly workweekReplay = signal<AdminReplayWorkweekResult | null>(null);
 
   constructor() {
     this.route.queryParamMap
@@ -137,12 +164,68 @@ export class DigestsComponent {
           this.toasts.success(
             'Administrator preview created and queued for delivery to your administrator address.',
           );
-          void this.router.navigate(['/digests', digest.id]);
+          void this.router.navigate(['/digests', digest.digestId]);
         },
         error: (error: unknown) => {
           this.pending.set(false);
           this.error.set(apiError(error, 'Preview could not be created.'));
         },
       });
+  }
+
+  replayDatedDaily() {
+    if (!this.previewUserId || !this.replayDate || this.pending()) return;
+    this.startReplay();
+    this.api
+      .replayDaily({ userId: this.previewUserId, date: this.replayDate })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.dailyReplay.set(result);
+          this.pending.set(false);
+          this.toasts.success(
+            'Daily replay accepted. An existing snapshot was reused when available; delivery was queued only if needed.',
+          );
+        },
+        error: (error: unknown) =>
+          this.finishReplayError(error, 'Daily replay could not be created.'),
+      });
+  }
+
+  replayWorkweek() {
+    const fridayError = replayFridayValidationMessage(this.replayFriday);
+    this.replayFridayError.set(fridayError);
+    if (!this.previewUserId || !this.replayFriday || fridayError || this.pending()) return;
+    this.startReplay();
+    this.api
+      .replayWorkweek({ userId: this.previewUserId, friday: this.replayFriday })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.workweekReplay.set(result);
+          this.pending.set(false);
+          this.toasts.success(
+            'Workweek replay accepted. Existing snapshots were reused where available; delivery was queued only for unsent snapshots.',
+          );
+        },
+        error: (error: unknown) =>
+          this.finishReplayError(error, 'Workweek replay could not be created.'),
+      });
+  }
+
+  private startReplay() {
+    this.pending.set(true);
+    this.error.set('');
+    this.dailyReplay.set(null);
+    this.workweekReplay.set(null);
+  }
+
+  private finishReplayError(error: unknown, fallback: string) {
+    this.pending.set(false);
+    this.error.set(apiError(error, fallback));
+  }
+
+  validateReplayFriday(value: string) {
+    this.replayFridayError.set(replayFridayValidationMessage(value));
   }
 }

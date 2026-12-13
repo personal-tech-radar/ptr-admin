@@ -84,12 +84,8 @@
         </div>
       </section>
       <section class="panel">
-        <h2>Taxonomy and streams</h2>
+        <h2>Taxonomy</h2>
         <dl>
-          <div>
-            <dt>Primary stream</dt>
-            <dd>{{ item.primaryStream?.name ?? '—' }}</dd>
-          </div>
           <div>
             <dt>Technologies</dt>
             <dd>
@@ -105,16 +101,6 @@
             <dd>
               @for (interest of item.interests; track interest.id) {
                 <span class="chip">{{ interest.name }}</span>
-              } @empty {
-                —
-              }
-            </dd>
-          </div>
-          <div>
-            <dt>Streams</dt>
-            <dd>
-              @for (stream of item.streams; track stream.id) {
-                <span class="chip">{{ stream.name }}</span>
               } @empty {
                 —
               }
@@ -243,7 +229,7 @@
     </div>
     <dialog
       #extractedContentDialog
-      class="content-dialog"
+      class="content-dialog modal-centered"
       aria-labelledby="extracted-content-title"
     >
       <header class="content-dialog-header">

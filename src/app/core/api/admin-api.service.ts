@@ -4,15 +4,37 @@ import { APP_CONFIG } from '../config/app-config';
 import { AdminPeriod, DashboardOverview } from './admin-dashboard.models';
 import { ArticleDetail, ArticlePage } from './admin-article.models';
 import { CreateTaxonomyResponse, TaxonomyItem, TaxonomyPage } from './admin-taxonomy.models';
-import { AdminJob, JobPage, QueueSummary } from './admin-job.models';
-import { AdminDigest, DigestDetail, DigestPage } from './admin-digest.models';
-import { AdminUser, SourcePreference, UserEvent, UserPage } from './admin-user.models';
+import { AdminJob, JobPage, QueueSummaryMap } from './admin-job.models';
+import {
+  AdminPreviewResult,
+  DigestArchive,
+  DigestArchivePage,
+  DigestDetail,
+  DigestPage,
+  AdminReplayDailyResult,
+  AdminReplayWorkweekResult,
+} from './admin-digest.models';
+import {
+  AdminUser,
+  SourcePreference,
+  UserEvent,
+  UserPage,
+  UserTechnologyInterestSelection,
+} from './admin-user.models';
+import {
+  AdminInfoPage,
+  CreateInfoPage,
+  InfoPagePage,
+  UpdateInfoPage,
+} from './admin-info-page.models';
 import {
   AdminSource,
   CreateSource,
   SourceCandidate,
   SourceDetail,
   SourcePage,
+  SourceCoverage,
+  SourcePromotionEvidence,
 } from './admin-source.models';
 
 export interface Page<T> {
@@ -24,14 +46,6 @@ export interface AdministratorPage {
   total: number;
   page: number;
   limit: number;
-}
-export interface Stream {
-  id: string;
-  key: string;
-  name: string;
-  description?: string;
-  sortOrder: number;
-  enabled: boolean;
 }
 export interface Administrator {
   id: string;
@@ -60,7 +74,7 @@ export class AdminApiService {
     });
     return p;
   }
-  dashboard(period: AdminPeriod) {
+  dashboard(period: AdminPeriod = '24h') {
     return this.http.get<DashboardOverview>(this.url('/admin/dashboard/overview'), {
       params: this.params({ period }),
     });
@@ -125,19 +139,28 @@ export class AdminApiService {
   discoverSources(id: string) {
     return this.http.post(this.url(`/admin/technology-interests/${id}/discover-sources`), {});
   }
-  streams() {
-    return this.http.get<Stream[]>(this.url('/admin/content-streams'), {
-      params: this.params({ includeDisabled: true }),
+  sourceCoverage(q: Record<string, unknown>) {
+    return this.http.get<Page<SourceCoverage>>(this.url('/admin/source-coverage'), {
+      params: this.params(q),
     });
   }
-  updateStream(id: string, body: unknown) {
-    return this.http.patch<Stream>(this.url(`/admin/content-streams/${id}`), body);
+  promotionEvidence(q: Record<string, unknown>) {
+    return this.http.get<Page<SourcePromotionEvidence>>(
+      this.url('/admin/source-coverage/promotion-evidence'),
+      { params: this.params(q) },
+    );
   }
   users(q: Record<string, unknown>) {
     return this.http.get<UserPage>(this.url('/admin/users'), { params: this.params(q) });
   }
   user(id: string) {
     return this.http.get<AdminUser>(this.url(`/admin/users/${id}`));
+  }
+  userTechnologyInterestSelections(q: Record<string, unknown>) {
+    return this.http.get<Page<UserTechnologyInterestSelection>>(
+      this.url('/admin/user-technology-interests'),
+      { params: this.params(q) },
+    );
   }
   userSourcePreferences(q: Record<string, unknown>) {
     return this.http.get<Page<SourcePreference>>(this.url('/admin/user-source-preferences'), {
@@ -166,14 +189,31 @@ export class AdminApiService {
   digest(id: string) {
     return this.http.get<DigestDetail>(this.url(`/admin/digests/${id}`));
   }
+  digestArchives(q: Record<string, unknown>) {
+    return this.http.get<DigestArchivePage>(this.url('/admin/digest-archive'), {
+      params: this.params(q),
+    });
+  }
+  digestArchive(id: string) {
+    return this.http.get<DigestArchive>(this.url(`/admin/digest-archive/${id}`));
+  }
   triggerDigest(body: { userId: string; type: 'daily' | 'weekly' }) {
-    return this.http.post<AdminDigest>(this.url('/admin/digests/trigger'), body);
+    return this.http.post<AdminPreviewResult>(this.url('/admin/digests/trigger'), body);
+  }
+  replayDaily(body: { userId: string; date: string }) {
+    return this.http.post<AdminReplayDailyResult>(this.url('/admin/digests/replay-daily'), body);
+  }
+  replayWorkweek(body: { userId: string; friday: string }) {
+    return this.http.post<AdminReplayWorkweekResult>(
+      this.url('/admin/digests/replay-workweek'),
+      body,
+    );
   }
   resendDigest(id: string) {
     return this.http.post(this.url(`/admin/digests/${id}/resend`), {});
   }
   queueSummary() {
-    return this.http.get<QueueSummary[]>(this.url('/admin/jobs/summary'));
+    return this.http.get<QueueSummaryMap>(this.url('/admin/jobs/summary'));
   }
   jobs(q: Record<string, unknown>) {
     return this.http.get<JobPage>(this.url('/admin/jobs'), { params: this.params(q) });
@@ -198,5 +238,25 @@ export class AdminApiService {
   }
   changePassword(body: unknown) {
     return this.http.patch(this.url('/admin/auth/password'), body);
+  }
+  infoPages(q: Record<string, unknown>) {
+    return this.http.get<InfoPagePage>(this.url('/admin/info-pages'), {
+      params: this.params(q),
+    });
+  }
+  infoPage(id: string) {
+    return this.http.get<AdminInfoPage>(this.url(`/admin/info-pages/${encodeURIComponent(id)}`));
+  }
+  createInfoPage(body: CreateInfoPage) {
+    return this.http.post<AdminInfoPage>(this.url('/admin/info-pages'), body);
+  }
+  updateInfoPage(id: string, body: UpdateInfoPage) {
+    return this.http.patch<AdminInfoPage>(
+      this.url(`/admin/info-pages/${encodeURIComponent(id)}`),
+      body,
+    );
+  }
+  deleteInfoPage(id: string) {
+    return this.http.delete<void>(this.url(`/admin/info-pages/${encodeURIComponent(id)}`));
   }
 }

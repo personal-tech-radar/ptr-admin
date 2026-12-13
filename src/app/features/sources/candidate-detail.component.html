@@ -35,12 +35,16 @@
             <dd>{{ item.technologyInterestName || '—' }}</dd>
           </div>
           <div>
-            <dt>Stream</dt>
-            <dd>{{ item.contentStreamName || '—' }}</dd>
+            <dt>Source role</dt>
+            <dd>{{ label(item.role) }}</dd>
           </div>
           <div>
-            <dt>Expected type</dt>
-            <dd>{{ item.expectedSourceType || '—' }}</dd>
+            <dt>Eligible directions</dt>
+            <dd>{{ directions(item.eligibleDirections) }}</dd>
+          </div>
+          <div>
+            <dt>Preferred direction</dt>
+            <dd>{{ item.preferredDirection ? label(item.preferredDirection) : 'None' }}</dd>
           </div>
           <div>
             <dt>Proposed name</dt>
@@ -65,7 +69,7 @@
           </div>
           <div>
             <dt>Rejection reason</dt>
-            <dd>{{ item.rejectionCode || 'None' }}</dd>
+            <dd>{{ rejectionReason(item.rejectionCode) }}</dd>
           </div>
           <div>
             <dt>Validation error</dt>
@@ -76,6 +80,20 @@
             <dd>
               @if (item.activatedSourceId) {
                 <a [routerLink]="['/sources', item.activatedSourceId]">View source →</a>
+              } @else {
+                None
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Activated source state</dt>
+            <dd>
+              @if (item.activatedSourceId) {
+                {{ item.activatedSourceStatus || 'Unknown' }} ·
+                {{ item.activatedSourceMaturity || 'Unknown' }}
+                @if (item.promotionProgress !== null && item.promotionProgress !== undefined) {
+                  · {{ item.promotionProgress }}/3 promotion evidence
+                }
               } @else {
                 None
               }

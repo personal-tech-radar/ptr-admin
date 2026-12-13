@@ -17,14 +17,15 @@ export type JobState =
   | 'unknown'
   | 'waiting-children';
 export interface QueueSummary {
-  queue: QueueName;
   waiting: number;
   active: number;
+  completed: number;
   delayed: number;
   paused: number;
   prioritized: number;
   failed: number;
 }
+export type QueueSummaryMap = Partial<Record<QueueName, Omit<QueueSummary, 'queue'>>>;
 export interface JobReference {
   type: 'source' | 'article' | 'candidate' | 'taxonomy' | 'digest' | 'user';
   id: string;
@@ -41,6 +42,7 @@ export interface AdminJob {
   attemptsMade: number;
   attempts: number;
   failedReason: string | null;
+  attemptErrors: string[];
   reference: JobReference | null;
 }
 export type JobPage = Page<AdminJob>;
