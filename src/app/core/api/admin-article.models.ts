@@ -42,7 +42,6 @@ export interface ArticleAnalysis {
   evergreen: boolean;
   breakingChanges: boolean;
   tags: string[] | null;
-  complexityLevel: string | null;
   materialType: string | null;
   releaseData: Record<string, unknown> | null;
   securityData: Record<string, unknown> | null;

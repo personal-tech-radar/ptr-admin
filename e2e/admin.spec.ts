@@ -239,9 +239,7 @@ test('articles expose every populated analysis attribute from the live API', asy
   await expect(attributeField('Scores')).toContainText(
     `Urgency ${display(analysis['urgencyScore'])}`,
   );
-  await expect(attributeField('Material / complexity')).toContainText(
-    `${display(analysis['materialType'])} / ${display(analysis['complexityLevel'])}`,
-  );
+  await expect(attributeField('Material type')).toContainText(display(analysis['materialType']));
   await expect(attributeField('Evergreen / breaking changes')).toContainText(
     `${display(analysis['evergreen'])} / ${display(analysis['breakingChanges'])}`,
   );
@@ -594,12 +592,48 @@ test('digest detail renders an administrator preview grouped by direction', asyn
             direction: 'discover',
             isCandidate: null,
             scoreBreakdown: {
-              complexityMatch: 1,
               interestMatch: 2,
               qualityScore: 3,
               recencyScore: 4,
               sourcePreferenceAdjustment: 5,
               technologyMatch: 6,
+            },
+          },
+          {
+            id: 'legacy-digest-item',
+            articleId: '00000000-0000-4000-8000-000000000004',
+            article: {
+              title: 'Legacy article',
+              url: 'https://example.org/legacy-article',
+              status: 'analyzed',
+            },
+            position: 2,
+            isCandidate: null,
+            scoreBreakdown: {
+              interestMatch: 7,
+              qualityScore: 8,
+              recencyScore: 9,
+              sourcePreferenceAdjustment: 10,
+              technologyMatch: 11,
+            },
+          },
+          {
+            id: 'protect-digest-item',
+            articleId: '00000000-0000-4000-8000-000000000005',
+            article: {
+              title: 'Protect article',
+              url: 'https://example.org/protect-article',
+              status: 'analyzed',
+            },
+            position: 3,
+            direction: 'protect',
+            isCandidate: null,
+            scoreBreakdown: {
+              interestMatch: 12,
+              qualityScore: 13,
+              recencyScore: 14,
+              sourcePreferenceAdjustment: 15,
+              technologyMatch: 16,
             },
           },
         ],
@@ -611,10 +645,28 @@ test('digest detail renders an administrator preview grouped by direction', asyn
     page.getByText('Administrator preview — delivered only to administrator'),
   ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Protect' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Protect' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Legacy' })).toBeVisible();
   await expect(page.getByText('Provenance unavailable for this item')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Stored article' })).toBeVisible();
-  await expect(page.locator('.digest-article')).toContainText('Quality');
+  await expect(page.locator('.digest-article').filter({ hasText: 'Stored article' })).toContainText(
+    'Interest',
+  );
+  await expect(
+    page.locator('.digest-article').filter({ hasText: 'Stored article' }),
+  ).not.toContainText('Technology');
+  await expect(page.locator('.digest-article').filter({ hasText: 'Legacy article' })).toContainText(
+    'Technology',
+  );
+  await expect(page.locator('.digest-article').filter({ hasText: 'Legacy article' })).toContainText(
+    'Interest',
+  );
+  await expect(
+    page.locator('.digest-article').filter({ hasText: 'Protect article' }),
+  ).toContainText('Technology');
+  await expect(
+    page.locator('.digest-article').filter({ hasText: 'Protect article' }),
+  ).not.toContainText('Interest');
   await expect(page.getByText('Build snapshot', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Stream pages', { exact: true })).toHaveCount(0);
   page.once('dialog', (dialog) => void dialog.dismiss());

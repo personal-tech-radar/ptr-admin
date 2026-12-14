@@ -46,6 +46,12 @@ export class DigestDetailComponent {
         title: 'Protect',
         items: items.filter((item) => item.direction === 'protect'),
       },
+      {
+        id: 'legacy',
+        direction: null,
+        title: 'Legacy',
+        items: items.filter((item) => !item.direction),
+      },
     ].filter((group) => group.items.length);
   });
   readonly provenanceLabel = (item: DigestItem) =>

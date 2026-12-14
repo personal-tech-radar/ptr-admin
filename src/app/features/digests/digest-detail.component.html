@@ -83,7 +83,9 @@
                     <li class="digest-article">
                       <div class="article-meta">
                         <p class="article-position">Article {{ article.position }}</p>
-                        <span class="badge direction-badge">{{ group.title }}</span>
+                        @if (group.direction) {
+                          <span class="badge direction-badge">{{ group.title }}</span>
+                        }
                         <span class="badge provenance-badge">{{ provenanceLabel(article) }}</span>
                       </div>
                       <h4>
@@ -101,18 +103,18 @@
                             <dt>Recency</dt>
                             <dd>{{ scores.recencyScore }}</dd>
                           </div>
-                          <div>
-                            <dt>Technology</dt>
-                            <dd>{{ scores.technologyMatch }}</dd>
-                          </div>
-                          <div>
-                            <dt>Interest</dt>
-                            <dd>{{ scores.interestMatch }}</dd>
-                          </div>
-                          <div>
-                            <dt>Complexity</dt>
-                            <dd>{{ scores.complexityMatch }}</dd>
-                          </div>
+                          @if (article.direction !== 'discover') {
+                            <div>
+                              <dt>Technology</dt>
+                              <dd>{{ scores.technologyMatch }}</dd>
+                            </div>
+                          }
+                          @if (article.direction !== 'protect') {
+                            <div>
+                              <dt>Interest</dt>
+                              <dd>{{ scores.interestMatch }}</dd>
+                            </div>
+                          }
                           <div>
                             <dt>Source preference</dt>
                             <dd>{{ scores.sourcePreferenceAdjustment }}</dd>

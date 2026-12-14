@@ -18,7 +18,6 @@ export interface AdminDigest {
   triggeringAdministratorId: string | null;
 }
 export interface DigestScoreBreakdown {
-  complexityMatch: number;
   interestMatch: number;
   qualityScore: number;
   recencyScore: number;
@@ -30,7 +29,7 @@ export interface DigestItem {
   articleId: string;
   article: { title: string; url: string; status: string };
   position: number;
-  direction: DigestDirection;
+  direction?: DigestDirection | null;
   isCandidate: boolean | null;
   scoreBreakdown: DigestScoreBreakdown | null;
 }
