@@ -52,12 +52,14 @@ GitHub Releases sources are explicitly rejected by candidate verification and us
 Article detail presents extracted content as plain text and renders analysis attributes as labeled
 fields. The attributes include pre-screen relevance/reason, short and long summaries, why it matters,
 practical value, pre-screen/full-analysis timestamps, relevance/quality/final/urgency scores,
-daily/weekly inclusion flags, evergreen/breaking-change flags, tags, material type, complexity,
+daily/weekly inclusion flags, evergreen/breaking-change flags, tags, material type,
 and structured release/security data. **Retry analysis** is an administrator action; it does not
 change the global article model boundary.
 
 Current digest details render persisted items in `Discover` then `Protect` order and preserve each
-item's stored direction. Candidate provenance is shown when returned by the API. The admin preview
+item's stored direction. The score breakdown shows quality and recency alongside the technology,
+interest, and source-preference factors used for direction scoring. Candidate provenance is shown when
+returned by the API. The admin preview
 uses the selected user's profile but is delivered to the authenticated administrator.
 
 `/digest-archive` is a separate, read-only historical view. It calls `/admin/digest-archive` and
