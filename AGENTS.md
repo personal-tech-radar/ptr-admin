@@ -83,3 +83,7 @@ This repository contains the Angular SSR frontend for Personal Tech Radar. These
 - Before completing an implementation iteration, update an ignored Markdown report under `reports/` with completed and incomplete work, exact verification results, problems, unresolved risks, and final worktree status.
 - Never stage or commit reports. Stage only intended files.
 - Never force-push, bypass hooks, amend shared history, merge a pull request, or restore the starting branch unless explicitly requested.
+
+## Root execution-design rules
+
+For discovery, ingest, enrichment, and digest changes, also apply the root execution-design rules: explicitly inventory trigger/frequency, input bounds, global-versus-user scope, records, provider calls and payloads across U×A, stored outcomes, invalidation, and retry caps. Distinguish unprocessed, valid negative, malformed, and provider-failure states. Review scheduled callers beyond the diff (cron, timers, workers, and maintenance) for duplicate or hidden work; no hidden user×article AI loops are allowed. Do not change model instructions in frontend work.

@@ -50,9 +50,8 @@ GitHub Releases sources are explicitly rejected by candidate verification and us
 ## Articles, digests, and historical archive
 
 Article detail presents extracted content as plain text and renders analysis attributes as labeled
-fields. The attributes include pre-screen relevance/reason, short and long summaries, why it matters,
-practical value, pre-screen/full-analysis timestamps, relevance/quality/final/urgency scores,
-daily/weekly inclusion flags, evergreen/breaking-change flags, tags, material type,
+fields. The attributes include short and long summaries, why it matters, practical value, the
+full-analysis timestamp, relevance/quality/final/urgency scores, breaking-change status, tags, material type,
 and structured release/security data. **Retry analysis** is an administrator action; it does not
 change the global article model boundary.
 

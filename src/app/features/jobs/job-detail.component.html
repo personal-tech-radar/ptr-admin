@@ -73,6 +73,50 @@
         }
       </dl>
     </section>
+    @if (item.result; as result) {
+      <section class="panel">
+        <h2>Job result</h2>
+        @if (result.outcome === 'skipped') {
+          <dl>
+            <div>
+              <dt>Outcome</dt>
+              <dd>Skipped</dd>
+            </div>
+            <div>
+              <dt>Reason</dt>
+              <dd>{{ result.reason }}</dd>
+            </div>
+            <div>
+              <dt>Source</dt>
+              <dd>{{ result.sourceId }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <dl>
+            <div>
+              <dt>Outcome</dt>
+              <dd>Completed</dd>
+            </div>
+            <div>
+              <dt>Cutoff</dt>
+              <dd>{{ result.cutoff | date: 'medium' }}</dd>
+            </div>
+            <div>
+              <dt>Removed ingestion attempts</dt>
+              <dd>{{ result.removed.ingestionAttempts }}</dd>
+            </div>
+            <div>
+              <dt>Removed discovery quota records</dt>
+              <dd>{{ result.removed.discoveryQuotaRecords }}</dd>
+            </div>
+            <div>
+              <dt>Removed discovery requests</dt>
+              <dd>{{ result.removed.discoveryRequests }}</dd>
+            </div>
+          </dl>
+        }
+      </section>
+    }
     @if (cancellableStates.includes(item.state)) {
       <button class="btn danger" type="button" [disabled]="pending()" (click)="cancel()">
         Cancel pending job

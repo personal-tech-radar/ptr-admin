@@ -7,6 +7,7 @@ import { EMPTY, catchError, switchMap } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import {
   AdminJob,
+  jobTypes,
   QueueName,
   QueueSummaryMap,
   jobReferencePath,
@@ -34,6 +35,7 @@ export class JobsComponent {
     'web-source-browser-fetch',
     'taxonomy-source-discovery',
   ];
+  readonly jobTypes = jobTypes;
   readonly jobs = signal<AdminJob[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
@@ -57,7 +59,11 @@ export class JobsComponent {
       .pipe(
         switchMap((params) => {
           this.page.set(Math.max(1, Number(params.get('page')) || 1));
-          this.filters = { queue: params.get('queue') ?? '', state: params.get('state') ?? '' };
+          this.filters = {
+            queue: params.get('queue') ?? '',
+            state: params.get('state') ?? '',
+            jobType: params.get('jobType') ?? '',
+          };
           this.loading.set(true);
           this.error.set('');
           return this.api.jobs({ page: this.page(), limit: 20, ...this.filters }).pipe(

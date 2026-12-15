@@ -211,8 +211,6 @@ test('articles expose every populated analysis attribute from the live API', asy
           : JSON.stringify(value);
 
   for (const [field, label] of [
-    ['preScreenIsRelevant', 'Pre-screen relevant'],
-    ['preScreenReason', 'Pre-screen reason'],
     ['shortSummary', 'Short summary'],
     ['longSummary', 'Long summary'],
     ['whyItMatters', 'Why it matters'],
@@ -221,10 +219,7 @@ test('articles expose every populated analysis attribute from the live API', asy
     expect(analysis[field]).not.toBeNull();
     await expect(analysisField(label)).toContainText(display(analysis[field]));
   }
-  for (const [field, label] of [
-    ['preScreenAt', 'Pre-screened'],
-    ['fullAnalysisAt', 'Full analysis'],
-  ] as const) {
+  for (const [field, label] of [['fullAnalysisAt', 'Full analysis']] as const) {
     expect(analysis[field]).not.toBeNull();
     await expect(analysisField(label)).not.toContainText('—');
   }
@@ -240,11 +235,8 @@ test('articles expose every populated analysis attribute from the live API', asy
     `Urgency ${display(analysis['urgencyScore'])}`,
   );
   await expect(attributeField('Material type')).toContainText(display(analysis['materialType']));
-  await expect(attributeField('Evergreen / breaking changes')).toContainText(
-    `${display(analysis['evergreen'])} / ${display(analysis['breakingChanges'])}`,
-  );
-  await expect(attributeField('Digest eligible')).toContainText(
-    `Daily: ${display(analysis['shouldIncludeInDailyDigest'])} · Weekly: ${display(analysis['shouldIncludeInWeeklyDigest'])}`,
+  await expect(attributeField('Breaking changes')).toContainText(
+    display(analysis['breakingChanges']),
   );
   await expect(page.getByRole('heading', { name: 'Release data' })).toBeVisible();
   await expect(page.getByText('Version', { exact: true })).toBeVisible();

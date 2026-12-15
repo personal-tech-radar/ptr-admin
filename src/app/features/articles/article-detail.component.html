@@ -113,6 +113,10 @@
           <h2 id="analysis-attributes-heading">Analysis attributes</h2>
           <dl>
             <div>
+              <dt>Global content classification</dt>
+              <dd>{{ analysis.contentClassification ?? '—' }}</dd>
+            </div>
+            <div>
               <dt>Tags</dt>
               <dd>{{ analysis.tags?.join(', ') || '—' }}</dd>
             </div>
@@ -129,18 +133,8 @@
               <dd>{{ analysis.materialType ?? '—' }}</dd>
             </div>
             <div>
-              <dt>Evergreen / breaking changes</dt>
-              <dd>
-                {{ analysis.evergreen ? 'Yes' : 'No' }} /
-                {{ analysis.breakingChanges ? 'Yes' : 'No' }}
-              </dd>
-            </div>
-            <div>
-              <dt>Digest eligible</dt>
-              <dd>
-                Daily: {{ analysis.shouldIncludeInDailyDigest ? 'Yes' : 'No' }} · Weekly:
-                {{ analysis.shouldIncludeInWeeklyDigest ? 'Yes' : 'No' }}
-              </dd>
+              <dt>Breaking changes</dt>
+              <dd>{{ analysis.breakingChanges ? 'Yes' : 'No' }}</dd>
             </div>
           </dl>
           @if (releaseData().length || securityData().length) {
@@ -179,26 +173,6 @@
         <h2>Analysis</h2>
         @if (item.analysis; as analysis) {
           <dl>
-            <div>
-              <dt>Pre-screen relevant</dt>
-              <dd>
-                {{
-                  analysis.preScreenIsRelevant === null
-                    ? '—'
-                    : analysis.preScreenIsRelevant
-                      ? 'Yes'
-                      : 'No'
-                }}
-              </dd>
-            </div>
-            <div>
-              <dt>Pre-screen reason</dt>
-              <dd>{{ analysis.preScreenReason ?? '—' }}</dd>
-            </div>
-            <div>
-              <dt>Pre-screened</dt>
-              <dd>{{ analysis.preScreenAt ? (analysis.preScreenAt | date: 'medium') : '—' }}</dd>
-            </div>
             <div>
               <dt>Full analysis</dt>
               <dd>

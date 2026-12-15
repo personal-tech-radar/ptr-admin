@@ -45,6 +45,13 @@
         <option value="failed">Failed</option>
         <option value="completed">Completed</option>
       </select></label
+    ><label
+      >Job type<select name="jobType" [(ngModel)]="filters['jobType']">
+        <option value="">All job types</option>
+        @for (jobType of jobTypes; track jobType) {
+          <option [value]="jobType">{{ jobType }}</option>
+        }
+      </select></label
     ><button class="btn primary" type="submit">Apply filters</button>
   </form>
   <section class="panel" aria-label="Jobs">
