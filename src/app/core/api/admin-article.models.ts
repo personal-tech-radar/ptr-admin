@@ -25,21 +25,16 @@ export interface AdminArticle {
 }
 
 export interface ArticleAnalysis {
-  preScreenIsRelevant: boolean | null;
-  preScreenReason: string | null;
+  contentClassification?: 'discover' | 'protect' | 'both' | 'rejected' | null;
   shortSummary: string | null;
   longSummary: string | null;
   whyItMatters: string | null;
   practicalValue: string | null;
-  preScreenAt: string | null;
   fullAnalysisAt: string | null;
   relevanceScore: number | null;
   qualityScore: number | null;
   finalScore: number | null;
   urgencyScore: number | null;
-  shouldIncludeInDailyDigest: boolean;
-  shouldIncludeInWeeklyDigest: boolean;
-  evergreen: boolean;
   breakingChanges: boolean;
   tags: string[] | null;
   materialType: string | null;

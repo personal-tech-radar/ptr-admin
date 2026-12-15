@@ -6,6 +6,19 @@ export type QueueName =
   | 'digest'
   | 'web-source-browser-fetch'
   | 'taxonomy-source-discovery';
+/** Bull job.name values currently registered by the backend QueueService. */
+export const jobTypes = [
+  'fetch-source',
+  'analyze-article',
+  'digest-sweep',
+  'send-personal-digest',
+  'browser-fetch-source',
+  'discover-taxonomy-sources',
+  'process-source-candidate',
+  'cleanup-technical-history',
+  'resend-digest',
+] as const;
+export type JobType = (typeof jobTypes)[number];
 export type JobState =
   | 'waiting'
   | 'active'
@@ -44,6 +57,22 @@ export interface AdminJob {
   failedReason: string | null;
   attemptErrors: string[];
   reference: JobReference | null;
+  result?:
+    | {
+        outcome: 'skipped';
+        reason: 'source_missing';
+        sourceId: string;
+      }
+    | {
+        outcome: 'completed';
+        cutoff: string;
+        removed: {
+          ingestionAttempts: number;
+          discoveryQuotaRecords: number;
+          discoveryRequests: number;
+        };
+      }
+    | null;
 }
 export type JobPage = Page<AdminJob>;
 export const cancellableStates: JobState[] = ['waiting', 'delayed', 'paused', 'prioritized'];
