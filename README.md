@@ -54,6 +54,14 @@ Information pages use Editor.js 2.x OutputData JSON. The admin editor supports h
 
 Successful administrative actions appear as dismissible, auto-expiring toasts. Rows in record lists navigate to their detail views by pointer or keyboard; embedded links and controls retain their own actions. Sources combine type and Web extraction method in one column, keep the Added and Last successful fetch dates adjacent, and expose status actions in the detail header.
 
+Taxonomy and Sources list views support native row checkboxes and database-wide header checkboxes.
+The header's all state is explicit and submits `{ selection: 'all' }` without enumerating visible
+pages; manually checking every visible row remains an explicit selected-ID scope. Their top-right
+Discover sources and Ingest sources actions can submit selected IDs or an explicit all eligible
+database scope (the all scope ignores filters and pagination). Results distinguish enqueue
+acceptance, skipped records, and enqueue failures; they never claim that background workers have
+completed. Candidates intentionally have no bulk controls.
+
 The current Angular build is client-rendered because administrator authentication is browser-local. The unused SSR route configuration also selects client rendering, so authenticated data is not transferred through a shared server-render cache if a server build is enabled later. The production Docker image serves the CSR bundle through Nginx.
 
 ## Deployment

@@ -36,6 +36,7 @@ import {
   SourceCoverage,
   SourcePromotionEvidence,
 } from './admin-source.models';
+import { AdminBulkEnqueueResponse, AdminBulkSelection } from './admin-bulk.models';
 
 export interface Page<T> {
   data: T[];
@@ -139,6 +140,18 @@ export class AdminApiService {
   discoverSources(id: string) {
     return this.http.post(this.url(`/admin/technology-interests/${id}/discover-sources`), {});
   }
+  discoverSourcesBulk(selection: AdminBulkSelection, ids?: string[]) {
+    return this.http.post<AdminBulkEnqueueResponse>(
+      this.url('/admin/technology-interests/discover-sources'),
+      { selection, ...(selection === 'selected' ? { ids } : {}) },
+    );
+  }
+  ingestSourcesBulk(selection: AdminBulkSelection, ids?: string[]) {
+    return this.http.post<AdminBulkEnqueueResponse>(this.url('/admin/sources/ingest'), {
+      selection,
+      ...(selection === 'selected' ? { ids } : {}),
+    });
+  }
   sourceCoverage(q: Record<string, unknown>) {
     return this.http.get<Page<SourceCoverage>>(this.url('/admin/source-coverage'), {
       params: this.params(q),
@@ -197,7 +210,7 @@ export class AdminApiService {
   digestArchive(id: string) {
     return this.http.get<DigestArchive>(this.url(`/admin/digest-archive/${id}`));
   }
-  triggerDigest(body: { userId: string; type: 'daily' | 'weekly' }) {
+  triggerDigest(body: { userId: string; type: 'daily' | 'weekly'; date: string }) {
     return this.http.post<AdminPreviewResult>(this.url('/admin/digests/trigger'), body);
   }
   replayDaily(body: { userId: string; date: string }) {

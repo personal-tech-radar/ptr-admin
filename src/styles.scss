@@ -31,6 +31,21 @@ dialog.modal-centered[open] {
   margin: 0;
   max-height: calc(100dvh - 32px);
 }
+dialog.modal-centered[open] {
+  color-scheme: dark;
+  display: flex;
+  flex-direction: column;
+}
+dialog.modal-centered > .toast-container {
+  position: static;
+  order: -1;
+  flex: 0 0 auto;
+  width: 100%;
+  margin-bottom: 0;
+}
+dialog.modal-centered:has(> .toast-container .toast) > .toast-container {
+  margin-bottom: 16px;
+}
 button,
 input,
 select {
@@ -42,6 +57,11 @@ button {
 button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+button:disabled,
+input:disabled,
+select:disabled {
+  cursor: not-allowed;
 }
 .app-shell {
   min-height: 100vh;

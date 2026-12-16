@@ -24,6 +24,7 @@ import {
   SourcePage,
   SourceType,
 } from '../../core/api/admin-source.models';
+import { AdminBulkSelection } from '../../core/api/admin-bulk.models';
 
 type SourceTab = 'sources' | 'candidates';
 type SourceFilters = Record<string, string>;
@@ -44,6 +45,7 @@ export class SourcesComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly toasts = inject(ToastService);
   private readonly createDialog = viewChild<ElementRef<HTMLDialogElement>>('createDialog');
+  private readonly actionDialog = viewChild<ElementRef<HTMLDialogElement>>('actionDialog');
 
   readonly tab = signal<SourceTab>('sources');
   readonly sources = signal<AdminSource[]>([]);
@@ -57,6 +59,13 @@ export class SourcesComponent {
   readonly createdId = signal<string | null>(null);
   readonly submitting = signal(false);
   readonly createError = signal('');
+  readonly selectedIds = signal<Set<string>>(new Set());
+  readonly actionPending = signal(false);
+  readonly actionError = signal('');
+  readonly actionResult = signal('');
+  readonly actionDetails = signal<string[]>([]);
+  readonly selectionScope = signal<'none' | 'selected' | 'all'>('none');
+  actionScope: AdminBulkSelection = 'selected';
   filters: SourceFilters = {};
   createForm: CreateSource = {
     name: '',
@@ -72,6 +81,8 @@ export class SourcesComponent {
         switchMap((params) => {
           const tab: SourceTab = params.get('tab') === 'candidates' ? 'candidates' : 'sources';
           this.tab.set(tab);
+          if (tab === 'candidates') this.clearSelection();
+          else this.resetExplicitSelectionForView();
           this.page.set(Math.max(1, Number(params.get('page')) || 1));
           const keys = tab === 'sources' ? sourceFilterKeys : candidateFilterKeys;
           this.filters = Object.fromEntries(keys.map((key) => [key, params.get(key) ?? '']));
@@ -94,6 +105,7 @@ export class SourcesComponent {
         if (this.tab() === 'sources') {
           const page = result as SourcePage;
           this.sources.set(page.data);
+          this.resetExplicitSelectionForView();
         } else {
           this.candidates.set((result as Page<SourceCandidate>).data);
         }
@@ -145,6 +157,120 @@ export class SourcesComponent {
   openCreate() {
     this.createError.set('');
     this.createDialog()?.nativeElement.showModal();
+  }
+
+  openIngestion() {
+    this.actionError.set('');
+    this.actionResult.set('');
+    this.actionDetails.set([]);
+    this.actionScope =
+      this.selectionScope() === 'all' ? 'all' : this.selectedIds().size ? 'selected' : 'all';
+    this.actionDialog()?.nativeElement.showModal();
+  }
+
+  closeIngestion() {
+    if (!this.actionPending()) this.actionDialog()?.nativeElement.close();
+  }
+
+  preventActionCancel(event: Event) {
+    if (this.actionPending()) event.preventDefault();
+  }
+
+  isSelected(id: string): boolean {
+    return this.selectionScope() === 'all' || this.selectedIds().has(id);
+  }
+
+  toggleSelection(id: string, checked: boolean) {
+    if (this.selectionScope() === 'all' && !checked) {
+      const remainingIds = new Set(
+        this.sources()
+          .map((source) => source.id)
+          .filter((sourceId) => sourceId !== id),
+      );
+      this.selectedIds.set(remainingIds);
+      this.selectionScope.set(remainingIds.size ? 'selected' : 'none');
+      return;
+    }
+    this.selectedIds.update((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+    this.selectionScope.set(checked || this.selectedIds().size ? 'selected' : 'none');
+  }
+
+  togglePage(checked: boolean) {
+    if (checked) {
+      this.selectedIds.set(new Set());
+      this.selectionScope.set('all');
+    } else this.clearSelection();
+  }
+
+  pageSelectionState(): 'none' | 'some' | 'all' {
+    if (this.selectionScope() === 'all') return 'all';
+    const count = this.sources().filter((source) => this.isSelected(source.id)).length;
+    return count === 0 ? 'none' : 'some';
+  }
+
+  ingestSelected() {
+    const ids = [...this.selectedIds()];
+    if (this.actionPending() || (this.actionScope === 'selected' && !ids.length)) return;
+    this.actionPending.set(true);
+    this.actionError.set('');
+    this.actionResult.set('');
+    this.actionDetails.set([]);
+    this.api
+      .ingestSourcesBulk(this.actionScope, this.actionScope === 'selected' ? ids : undefined)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.actionPending.set(false);
+          this.actionResult.set(this.bulkResult(result));
+          this.actionDetails.set(
+            result.details.map(
+              (detail) =>
+                `${this.sources().find((source) => source.id === detail.id)?.name ?? detail.id}: ${detail.outcome} — ${detail.reason}`,
+            ),
+          );
+          if (result.failed === 0) this.toasts.success(this.bulkResult(result));
+          this.clearSelection();
+        },
+        error: (error: unknown) => {
+          this.actionPending.set(false);
+          this.actionError.set(this.bulkError(error, 'Ingestion'));
+        },
+      });
+  }
+
+  private clearSelection() {
+    this.selectionScope.set('none');
+    this.selectedIds.set(new Set());
+  }
+
+  private resetExplicitSelectionForView() {
+    if (this.selectionScope() === 'selected') this.clearSelection();
+  }
+
+  private bulkResult(result: {
+    matched: number;
+    accepted: number;
+    alreadyQueued: number;
+    skipped: number;
+    failed: number;
+    detailsTruncated: boolean;
+  }): string {
+    const suffix = result.detailsTruncated ? ' Some item details were truncated.' : '';
+    return `${result.accepted} queued, ${result.alreadyQueued} already queued, ${result.skipped} skipped, ${result.failed} failed.${suffix}`;
+  }
+
+  private bulkError(error: unknown, action: string): string {
+    const status =
+      typeof error === 'object' && error !== null && 'status' in error ? Number(error.status) : 0;
+    const definitiveClientError = [400, 401, 403, 404, 409, 422].includes(status);
+    return definitiveClientError
+      ? apiError(error, `${action} could not be queued.`)
+      : `${action} request outcome is unknown${status ? ` (HTTP ${status})` : ''}; some work may have been accepted. Do not automatically replay it.`;
   }
 
   closeCreate() {

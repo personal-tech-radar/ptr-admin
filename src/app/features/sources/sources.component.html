@@ -4,9 +4,21 @@
       <h1>Sources</h1>
     </div>
     @if (tab() === 'sources') {
-      <button class="btn primary" type="button" (click)="openCreate()">Add source</button>
+      <div class="header-actions">
+        <button class="btn primary" type="button" (click)="openCreate()">Add source</button>
+        <button class="btn outline" type="button" (click)="openIngestion()">Ingest sources</button>
+      </div>
     }
   </header>
+  @if (tab() === 'sources') {
+    <p class="selection-summary">
+      @if (selectionScope() === 'all') {
+        All sources in the database selected · Ignores filters and pages
+      } @else {
+        {{ selectedIds().size }} selected · Header selects the full database
+      }
+    </p>
+  }
 
   <nav class="tabs" aria-label="Source sections">
     <a routerLink="/sources" [class.active]="tab() === 'sources'">Sources</a>
@@ -114,6 +126,7 @@
               Configured source inventory
             </caption>
             <colgroup>
+              <col class="source-col-selection" />
               <col class="source-col-identity" />
               <col class="source-col-type" />
               <col class="source-col-enabled" />
@@ -125,6 +138,18 @@
             </colgroup>
             <thead>
               <tr>
+                <th class="selection-cell">
+                  <label class="visually-hidden" for="source-select-all"
+                    >Select all sources in the database</label
+                  ><input
+                    id="source-select-all"
+                    type="checkbox"
+                    [disabled]="loading() || actionPending()"
+                    [checked]="pageSelectionState() === 'all'"
+                    [indeterminate]="pageSelectionState() === 'some'"
+                    (change)="togglePage($any($event.target).checked)"
+                  />
+                </th>
                 <th>Name &amp; URL</th>
                 <th>Type</th>
                 <th>Enabled</th>
@@ -142,6 +167,16 @@
                   [appTableRowLink]="['/sources', source.id]"
                   [appTableRowLabel]="'Open source ' + source.name"
                 >
+                  <td class="selection-cell">
+                    <input
+                      type="checkbox"
+                      [disabled]="loading() || actionPending()"
+                      [attr.aria-label]="'Select ' + source.name"
+                      [checked]="isSelected(source.id)"
+                      (click)="$event.stopPropagation()"
+                      (change)="toggleSelection(source.id, $any($event.target).checked)"
+                    />
+                  </td>
                   <td>
                     <a [routerLink]="['/sources', source.id]">{{ source.name }}</a>
                     <small class="cell-url">{{ source.url }}</small>
@@ -319,6 +354,66 @@
     }
   </div>
 </section>
+
+<dialog
+  #actionDialog
+  class="create-dialog modal-centered"
+  aria-labelledby="ingestion-title"
+  (cancel)="preventActionCancel($event)"
+>
+  <h2 id="ingestion-title">Ingest sources</h2>
+  <p>Runs in the background. Track progress in Jobs.</p>
+  <label
+    ><input
+      type="radio"
+      name="ingestionScope"
+      value="selected"
+      [(ngModel)]="actionScope"
+      [disabled]="actionPending() || !selectedIds().size"
+    />
+    Selected sources ({{ selectedIds().size }})</label
+  >
+  <label
+    ><input
+      type="radio"
+      name="ingestionScope"
+      value="all"
+      [(ngModel)]="actionScope"
+      [disabled]="actionPending()"
+    />
+    All eligible sources in the database (ignores filters and pages)</label
+  >
+  @if (actionError()) {
+    <p class="error-box" role="alert">{{ actionError() }}</p>
+  }
+  @if (actionResult()) {
+    <p class="success-box" role="status">{{ actionResult() }}</p>
+  }
+  @if (actionDetails().length) {
+    <ul class="action-details">
+      @for (detail of actionDetails(); track detail) {
+        <li>{{ detail }}</li>
+      }
+    </ul>
+  }
+  <div class="dialog-actions">
+    <button
+      class="btn outline"
+      type="button"
+      [disabled]="actionPending()"
+      (click)="closeIngestion()"
+    >
+      Close</button
+    ><button
+      class="btn primary"
+      type="button"
+      [disabled]="actionPending() || (actionScope === 'selected' && !selectedIds().size)"
+      (click)="ingestSelected()"
+    >
+      {{ actionPending() ? 'Queueing…' : 'Queue ingestion' }}
+    </button>
+  </div>
+</dialog>
 
 <dialog #createDialog class="create-dialog modal-centered" aria-labelledby="create-source-title">
   <h2 id="create-source-title">Add source</h2>

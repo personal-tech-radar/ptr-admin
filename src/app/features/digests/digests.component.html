@@ -152,110 +152,141 @@
       </div>
     }
   </section>
-  <section class="panel preview-panel">
-    <h2>Create administrator preview</h2>
+  <section class="panel preview-panel" aria-labelledby="test-digest-title">
+    <h2 id="test-digest-title">Test digest</h2>
     <p class="muted">
-      Build from a selected user’s profile. Delivery goes only to your administrator email, not the
-      selected user.
+      Build from an ordinary user’s profile and deliver only to your signed-in administrator email.
     </p>
-    <form (ngSubmit)="findUser()">
+    <button class="btn primary" type="button" [disabled]="sendPending()" (click)="openSendDialog()">
+      Send test digest
+    </button>
+  </section>
+
+  <dialog
+    #sendDialog
+    class="send-dialog modal-centered"
+    aria-labelledby="send-digest-title"
+    (cancel)="preventDialogCancel($event)"
+  >
+    <form (ngSubmit)="sendTestDigest()">
+      <h2 id="send-digest-title">Send test digest</h2>
+      <p class="muted">
+        The selected user supplies the profile, taxonomy, and timezone. Delivery goes only to your
+        signed-in administrator email.
+      </p>
       <label
-        >Find user by email<input name="userSearch" type="email" [(ngModel)]="userSearch" /></label
-      ><button class="btn outline" type="submit" [disabled]="pending()">Find user</button>
-    </form>
-    @if (users().length) {
-      <form (ngSubmit)="createPreview()">
+        >User email
+        <input
+          name="userSearch"
+          type="email"
+          autocomplete="off"
+          required
+          [disabled]="sendPending()"
+          [(ngModel)]="userSearch"
+          (ngModelChange)="userEmailChanged()"
+        />
+      </label>
+      @if (selectedUser(); as user) {
+        <dl class="selected-user" aria-label="Selected user details">
+          <div>
+            <dt>User</dt>
+            <dd>{{ user.displayName || user.email }} ({{ user.email }})</dd>
+          </div>
+          <div>
+            <dt>Timezone</dt>
+            <dd>{{ user.timezone || 'Not set' }}</dd>
+          </div>
+        </dl>
+      }
+      <label
+        >Completed date in user timezone
+        <input
+          name="testDate"
+          type="date"
+          required
+          [disabled]="sendPending()"
+          [(ngModel)]="testDate"
+          (ngModelChange)="sendError.set('')"
+          (click)="openNativeDatePicker($event)"
+        />
+      </label>
+      <fieldset>
+        <legend>Digest type</legend>
         <label
-          >Selected user<select name="previewUserId" [(ngModel)]="previewUserId">
-            <option value="">Choose user</option>
-            @for (user of users(); track user.id) {
-              <option [value]="user.id">{{ user.email }}</option>
+          ><input
+            type="radio"
+            name="previewType"
+            value="daily"
+            [disabled]="sendPending()"
+            [(ngModel)]="previewType"
+          />
+          Daily</label
+        >
+        <label
+          ><input
+            type="radio"
+            name="previewType"
+            value="weekly"
+            [disabled]="sendPending()"
+            [(ngModel)]="previewType"
+          />
+          Weekly (completed Friday)</label
+        >
+      </fieldset>
+      @if (sendError()) {
+        <p class="error-box" role="alert">{{ sendError() }}</p>
+      }
+      @if (sendResult(); as result) {
+        @if (testDigestResultKind(result) === 'success') {
+          <p class="success-box" role="status">
+            Test digest accepted: {{ result.status }}.
+            @if (result.reused) {
+              Existing digest reused.
             }
-          </select></label
-        ><label
-          >Digest type<select name="previewType" [(ngModel)]="previewType">
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-          </select></label
-        ><button class="btn primary" type="submit" [disabled]="pending() || !previewUserId">
-          Create preview for administrator
-        </button>
-      </form>
-      <div class="dated-replay" aria-labelledby="dated-replay-title">
-        <h3 id="dated-replay-title">Replay a completed date</h3>
-        <p class="muted">
-          These actions create administrator previews for
-          <strong>your authenticated administrator email</strong> only. A workweek prepares six
-          snapshots (Monday–Friday Daily plus Friday Weekly) and queues delivery only when a
-          snapshot has not already been sent; it never sends to the selected user.
-        </p>
-        <div class="replay-actions">
-          <label
-            >Completed local date<input
-              name="replayDate"
-              type="date"
-              [(ngModel)]="replayDate"
-              required
-          /></label>
-          <button
-            class="btn outline"
-            type="button"
-            [disabled]="pending() || !previewUserId || !replayDate"
-            (click)="replayDatedDaily()"
-          >
-            Replay Daily date
-          </button>
-          <label
-            >Completed Friday<input
-              name="replayFriday"
-              type="date"
-              [(ngModel)]="replayFriday"
-              (ngModelChange)="validateReplayFriday($event)"
-              [attr.aria-describedby]="replayFridayError() ? 'replay-friday-error' : null"
-              [attr.aria-invalid]="replayFridayError() ? 'true' : null"
-              required
-          /></label>
-          @if (replayFridayError()) {
-            <p class="field-error" id="replay-friday-error" role="alert">
-              {{ replayFridayError() }}
-            </p>
-          }
-          <button
-            class="btn primary"
-            type="button"
-            [disabled]="pending() || !previewUserId || !replayFriday || replayFridayError()"
-            (click)="replayWorkweek()"
-          >
-            Replay workweek
-          </button>
-        </div>
-        @if (dailyReplay(); as replay) {
-          <p class="replay-result" role="status">
-            Daily {{ replay.date }}: {{ replay.accepted ? 'accepted' : 'not accepted' }} ·
-            <a [routerLink]="['/digests', replay.digestId]">View digest {{ replay.digestId }}</a>
+            @if (result.queued) {
+              Delivery queued.
+            } @else {
+              Delivery was not queued.
+            }
+            · <a [routerLink]="['/digests', result.digestId]">View digest {{ result.digestId }}</a>
+          </p>
+        } @else if (testDigestResultKind(result) === 'failed') {
+          <p class="error-box" role="alert">
+            Test digest failed: {{ result.status }}.
+            @if (result.queued) {
+              Delivery queued.
+            } @else {
+              Delivery was not queued.
+            }
+            ·
+            <a [routerLink]="['/digests', result.digestId]">View digest {{ result.digestId }}</a>
+          </p>
+        } @else {
+          <p class="skipped-box" role="status">
+            Test digest skipped: {{ result.status }}.
+            @if (result.queued) {
+              Delivery queued.
+            } @else {
+              Delivery was not queued.
+            }
+            ·
+            <a [routerLink]="['/digests', result.digestId]">View digest {{ result.digestId }}</a>
           </p>
         }
-        @if (workweekReplay(); as replay) {
-          <div class="replay-result" role="status">
-            <p>
-              Workweek ending {{ replay.friday }}:
-              {{ replay.accepted ? 'accepted' : 'not accepted' }}.
-            </p>
-            <p>
-              Existing snapshots are reused where available; delivery is queued only for unsent
-              snapshots. Daily snapshots:
-              @for (digestId of replay.dailyDigestIds; track digestId; let last = $last) {
-                <a [routerLink]="['/digests', digestId]">{{ digestId }}</a
-                >{{ last ? '' : ', ' }}
-              }
-              · Weekly snapshot:
-              <a [routerLink]="['/digests', replay.weeklyDigestId]">{{ replay.weeklyDigestId }}</a>
-            </p>
-          </div>
-        }
+      }
+      <div class="dialog-actions">
+        <button
+          class="btn outline"
+          type="button"
+          [disabled]="sendPending()"
+          (click)="closeSendDialog()"
+        >
+          Cancel
+        </button>
+        <button class="btn primary" type="submit" [disabled]="sendPending()">
+          {{ sendPending() ? 'Sending…' : 'Send' }}
+        </button>
       </div>
-    } @else if (userSearch && !pending()) {
-      <p class="muted">Search for a user to create a preview.</p>
-    }
-  </section>
+    </form>
+  </dialog>
 </div>
