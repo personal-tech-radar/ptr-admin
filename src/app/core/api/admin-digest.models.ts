@@ -67,8 +67,11 @@ export type DigestPage = Page<AdminDigest>;
 export type DigestArchivePage = Page<DigestArchiveSummary>;
 
 export interface AdminPreviewResult {
-  accepted: true;
+  accepted: boolean;
   digestId: string;
+  status: string;
+  queued: boolean;
+  reused: boolean;
 }
 
 export interface AdminReplayDailyResult {

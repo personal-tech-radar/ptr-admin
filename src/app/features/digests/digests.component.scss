@@ -29,6 +29,100 @@
   min-width: 200px;
   margin: 0;
 }
+.send-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: clamp(18px, 4vw, 24px);
+  background: var(--panel);
+  color: var(--text);
+}
+.send-dialog input[type='date'] {
+  color-scheme: dark;
+}
+.send-dialog .dialog-actions {
+  margin-top: 8px;
+}
+.send-dialog::backdrop {
+  background: #000a;
+}
+.send-dialog form {
+  display: grid;
+  gap: 12px;
+}
+.send-dialog h2 {
+  margin: 0;
+}
+.send-dialog label {
+  margin: 0;
+}
+.selected-user {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px;
+  background: var(--surface, var(--panel));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.selected-user div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+}
+.selected-user dt {
+  color: var(--muted);
+}
+.selected-user dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.send-dialog fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  border: 0;
+  padding: 0;
+}
+.send-dialog fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.send-dialog fieldset input {
+  width: auto;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.success-box {
+  padding: 12px;
+  border: 1px solid var(--orange);
+  border-radius: 6px;
+  background: var(--orange-soft);
+}
+.success-box a {
+  color: var(--text);
+  text-decoration: underline;
+}
+.skipped-box {
+  padding: 12px;
+  border: 1px solid var(--orange);
+  border-radius: 6px;
+  background: var(--orange-soft);
+}
+.skipped-box a {
+  color: var(--text);
+  text-decoration: underline;
+}
 .dated-replay {
   border-top: 1px solid var(--border);
   margin-top: 18px;

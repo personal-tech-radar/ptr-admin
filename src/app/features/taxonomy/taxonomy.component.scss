@@ -6,6 +6,18 @@
   align-items: center;
   margin-bottom: 0;
 }
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.selection-summary {
+  margin: -10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
 .domain-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -64,6 +76,38 @@
 .checkbox input {
   width: auto;
 }
+.selection-cell {
+  width: 48px;
+  text-align: center;
+}
+.selection-cell input {
+  width: auto;
+}
+.taxonomy-col-selection {
+  width: 48px;
+}
+.taxonomy-col-name {
+  width: 240px;
+}
+.taxonomy-col-kind {
+  width: 130px;
+}
+.taxonomy-col-candidate,
+.taxonomy-col-operational {
+  width: 220px;
+}
+.success-box {
+  padding: 12px;
+  color: var(--text);
+  background: var(--orange-soft);
+  border: 1px solid var(--orange);
+  border-radius: 6px;
+}
+.action-details {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+}
 .actions {
   display: flex;
   gap: 8px;
@@ -87,7 +131,51 @@ td a {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 24px;
+  padding: clamp(18px, 4vw, 24px);
+}
+.create-dialog > h2 {
+  margin-top: 0;
+}
+.create-dialog > p {
+  margin-top: 0;
+}
+.create-dialog > label,
+.create-dialog form > label {
+  display: block;
+  margin-bottom: 14px;
+}
+.create-dialog input[type='radio'] {
+  width: auto;
+  margin: 0 8px 0 0;
+}
+.create-dialog > label:has(input[type='radio']) {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.create-dialog .actions {
+  margin-top: 20px;
+}
+.action-dialog {
+  gap: 12px;
+}
+.action-dialog > h2,
+.action-dialog > p,
+.action-dialog > label,
+.action-dialog > .error-box,
+.action-dialog > .success-box,
+.action-dialog > .action-details {
+  margin: 0;
+}
+.action-dialog > label:has(input[type='radio']) {
+  gap: 0;
+  line-height: 1.45;
+}
+.action-dialog > label + label {
+  margin-top: -4px;
+}
+.action-dialog .actions {
+  margin-top: 4px;
 }
 .create-dialog::backdrop {
   background: #000a;
@@ -104,6 +192,14 @@ td a {
 }
 .pagination .btn {
   margin-left: 6px;
+}
+@media (max-width: 700px) {
+  .taxonomy-page .page-header {
+    align-items: stretch;
+  }
+  .header-actions {
+    justify-content: flex-start;
+  }
 }
 .stream-row {
   cursor: pointer;

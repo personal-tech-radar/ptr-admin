@@ -1,10 +1,20 @@
 <div class="page taxonomy-page">
   <header class="page-header">
     <h1>Taxonomy</h1>
-    <button class="btn primary" type="button" (click)="openCreate()">
-      Add technology or interest
-    </button>
+    <div class="header-actions">
+      <button class="btn primary" type="button" (click)="openCreate()">
+        Add technology or interest
+      </button>
+      <button class="btn outline" type="button" (click)="openDiscovery()">Discover sources</button>
+    </div>
   </header>
+  <p class="selection-summary">
+    @if (selectionScope() === 'all') {
+      All topics in the database selected · Ignores filters and pages
+    } @else {
+      {{ selectedIds().size }} selected · Header selects the full database
+    }
+  </p>
   @if (error()) {
     <p class="error-box" role="alert">{{ error() }}</p>
   }
@@ -26,8 +36,26 @@
     } @else {
       <div class="table-wrap">
         <table>
+          <colgroup>
+            <col class="taxonomy-col-selection" />
+            <col class="taxonomy-col-name" />
+            <col class="taxonomy-col-kind" />
+            <col class="taxonomy-col-candidate" />
+            <col class="taxonomy-col-operational" />
+          </colgroup>
           <thead>
             <tr>
+              <th class="selection-cell">
+                <input
+                  id="taxonomy-select-all"
+                  type="checkbox"
+                  [disabled]="loading() || actionPending()"
+                  aria-label="Select all topics in the database"
+                  [checked]="pageSelectionState() === 'all'"
+                  [indeterminate]="pageSelectionState() === 'some'"
+                  (change)="togglePage($any($event.target).checked)"
+                />
+              </th>
               <th>Name</th>
               <th>Kind</th>
               <th>Candidate coverage</th>
@@ -40,6 +68,16 @@
                 [appTableRowLink]="['/taxonomy', item.id]"
                 [appTableRowLabel]="'Open ' + item.kind + ' ' + item.name"
               >
+                <td class="selection-cell">
+                  <input
+                    type="checkbox"
+                    [disabled]="loading() || actionPending()"
+                    [attr.aria-label]="'Select ' + item.name"
+                    [checked]="isSelected(item.id)"
+                    (click)="$event.stopPropagation()"
+                    (change)="toggleSelection(item.id, $any($event.target).checked)"
+                  />
+                </td>
                 <td>
                   <a [routerLink]="['/taxonomy', item.id]">{{ item.name }}</a>
                 </td>
@@ -63,6 +101,65 @@
       </div>
     }
   </section>
+  <dialog
+    #actionDialog
+    class="create-dialog action-dialog modal-centered"
+    aria-labelledby="discovery-title"
+    (cancel)="preventActionCancel($event)"
+  >
+    <h2 id="discovery-title">Discover sources</h2>
+    <p>Runs in the background. Track progress in Jobs.</p>
+    <label
+      ><input
+        type="radio"
+        name="discoveryScope"
+        value="selected"
+        [(ngModel)]="actionScope"
+        [disabled]="actionPending() || !selectedIds().size"
+      />
+      Selected topics ({{ selectedIds().size }})</label
+    >
+    <label
+      ><input
+        type="radio"
+        name="discoveryScope"
+        value="all"
+        [(ngModel)]="actionScope"
+        [disabled]="actionPending()"
+      />
+      All eligible topics in the database (ignores filters and pages)</label
+    >
+    @if (actionError()) {
+      <p class="error-box" role="alert">{{ actionError() }}</p>
+    }
+    @if (actionResult()) {
+      <p class="success-box" role="status">{{ actionResult() }}</p>
+    }
+    @if (actionDetails().length) {
+      <ul class="action-details">
+        @for (detail of actionDetails(); track detail) {
+          <li>{{ detail }}</li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <button
+        class="btn outline"
+        type="button"
+        [disabled]="actionPending()"
+        (click)="closeDiscovery()"
+      >
+        Close</button
+      ><button
+        class="btn primary"
+        type="button"
+        [disabled]="actionPending() || (actionScope === 'selected' && !selectedIds().size)"
+        (click)="discoverSelected()"
+      >
+        {{ actionPending() ? 'Queueing…' : 'Queue discovery' }}
+      </button>
+    </div>
+  </dialog>
   <dialog
     #createDialog
     class="create-dialog modal-centered"

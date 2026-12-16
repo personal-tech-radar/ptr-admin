@@ -1,4 +1,4 @@
-<div class="toast-container" aria-label="Notifications">
+<div #toastContainer class="toast-container" aria-label="Notifications">
   @for (message of toasts.messages(); track message.id) {
     <div class="toast" role="status">
       <span>{{ message.text }}</span>
