@@ -74,10 +74,16 @@ describe('test digest modal rules', () => {
   });
 
   it('requires a completed date and Friday for Weekly in the user timezone', () => {
-    expect(testDigestDateValidation('2026-12-16', 'daily', 'UTC')).toContain('completed');
-    expect(testDigestDateValidation('2026-12-11', 'weekly', 'UTC')).toBe('');
-    expect(testDigestDateValidation('2026-12-10', 'weekly', 'UTC')).toContain('Friday');
-    expect(testDigestDateValidation('2026-12-11', 'weekly', 'Not/AZone')).toContain('timezone');
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-16T12:00:00Z'));
+    try {
+      expect(testDigestDateValidation('2026-12-16', 'daily', 'UTC')).toContain('completed');
+      expect(testDigestDateValidation('2026-12-11', 'weekly', 'UTC')).toBe('');
+      expect(testDigestDateValidation('2026-12-10', 'weekly', 'UTC')).toContain('Friday');
+      expect(testDigestDateValidation('2026-12-11', 'weekly', 'Not/AZone')).toContain('timezone');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
