@@ -1,44 +1,20 @@
 # Deployment and release runbook
 
-This repository deploys a static Angular admin bundle. There is no automatic production deploy on
-push. Pull requests run the verification workflow; production is started manually from the
-production workflow.
+This repository deploys a static Angular admin bundle. Pull requests run the verification workflow;
+a push to `main` starts the production workflow automatically. Feature branches are not deployable
+through the production workflow.
 
 ## Release sequence
 
-For the Discover/Protect admin work, keep the implementation on the exact branch
-`dev/discover-protect-admin`. The release sequence is explicit because the production workflow is
-manual:
+Keep implementation on the approved feature branch and open a pull request into `main`. The PR
+workflow runs the verification gate. After approval and all required checks pass, merge the PR into
+`main`; the push-to-main production workflow then builds, publishes, and deploys the merged commit.
+Verify `/nginx-health`, `/login`, the configured administrator API, and one read-only route after the
+workflow completes. Do not manually dispatch the production workflow or deploy feature refs.
 
-1. Run `.github/workflows/deploy-prod.yml` with **Run workflow** and select
-   `dev/discover-protect-admin` as the feature ref. This builds, publishes, and deploys that ref.
-2. Open a pull request from `dev/discover-protect-admin` to `main` after the feature-ref deploy
-   completes. The PR workflow is `.github/workflows/pr-checks.yml` and runs on opened, reopened,
-   and synchronized pull requests.
-3. Verify the deployed feature ref in production: check `/nginx-health`, open `/login`, confirm
-   that the browser reaches the configured administrator API, and exercise one read-only route.
-4. Merge the approved pull request into `main`.
-5. Run `.github/workflows/deploy-prod.yml` again with **Run workflow**, this time selecting
-   `main`, to deploy the merged production ref. Repeat the smoke checks after this deployment.
+## Production workflow jobs
 
-Push the feature branch only when release scope for the change authorizes it. Do not treat a push
-or a pull-request merge as an automatic deployment; both deployments above require the manual
-workflow dispatch.
-
-The PR checks run, in a Node 22 Ubuntu runner:
-
-1. `npm ci`
-2. `npm test`
-3. `npm run lint`
-4. `npm run format:check`
-5. `npx tsc -p tsconfig.e2e.json --noEmit`
-6. `npm run build`
-7. `docker build --tag ptr-admin:pr .`
-
-## Manual workflow jobs
-
-`.github/workflows/deploy-prod.yml` has three sequential jobs for whichever ref is selected in the
-manual dispatch:
+`.github/workflows/deploy-prod.yml` has three sequential jobs for the commit pushed to `main`:
 
 - `verify` repeats `npm ci`, unit tests, lint, format check, Playwright type-check, and production
   build.
@@ -53,7 +29,7 @@ The container writes it to `runtime-config.js`; it is public configuration, not 
 
 ## Post-deploy smoke checks
 
-After Dokploy reports the new image, check `/nginx-health`, open `/login`, and confirm the browser
+After the automatic `main` deployment and Dokploy report the new image, check `/nginx-health`, open `/login`, and confirm the browser
 can reach the configured administrator API. Sign in with administrator credentials at runtime and
 exercise one read-only route such as Dashboard or Digest archive. Do not put credentials or tokens
 in repository variables, the image, runtime configuration, or logs.
