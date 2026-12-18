@@ -18,7 +18,7 @@ concurrency:
 jobs:
   verify:
     if: github.event.pull_request.merged == true
-    name: Verify PR Checks
+    name: Test, lint, format, and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -107,7 +107,7 @@ jobs:
 
   merged-pr-gate:
     if: github.event.pull_request.merged == true
-    name: Verify merged PR gate
+    name: Verify PR Checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     needs: verify
