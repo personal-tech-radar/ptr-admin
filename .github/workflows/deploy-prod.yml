@@ -1,9 +1,10 @@
 name: Deploy to Production
 
 on:
-  push:
+  pull_request:
     branches:
       - main
+    types: [closed]
 
 permissions:
   contents: read
@@ -16,13 +17,16 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify application
+    if: github.event.pull_request.merged == true
+    name: Test, lint, format, and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -49,6 +53,7 @@ jobs:
         run: npm run build
 
   docker:
+    if: github.event.pull_request.merged == true
     name: Build and push Docker image
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -57,6 +62,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -75,11 +82,12 @@ jobs:
           push: true
           tags: |
             ${{ secrets.DOCKERHUB_IMAGE }}:prod
-            ${{ secrets.DOCKERHUB_IMAGE }}:${{ github.sha }}
+            ${{ secrets.DOCKERHUB_IMAGE }}:${{ github.event.pull_request.merge_commit_sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   deploy:
+    if: github.event.pull_request.merged == true
     name: Trigger production deployment
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -98,6 +106,7 @@ jobs:
           echo "Dokploy webhook triggered successfully (HTTP $response)"
 
   merged-pr-gate:
+    if: github.event.pull_request.merged == true
     name: Verify merged PR gate
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -106,9 +115,12 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
 
       - name: Verify merged PR and latest successful checks
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
         run: ./scripts/verify-merged-pr-gate.sh

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    name: Verify application
+    name: Test, lint, format, and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
