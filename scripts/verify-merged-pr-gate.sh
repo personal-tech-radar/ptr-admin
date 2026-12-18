@@ -33,8 +33,8 @@ validate_gate_data() {
 
   [[ "$(jq '.total_count // (.jobs | length)' <<<"$jobs_json")" -le 100 ]] ||
     fail "more than 100 jobs returned; refusing to accept an incomplete job list"
-  jq -e --arg job_name "$REQUIRED_JOB" 'any(.jobs[]; .name == $job_name and .status == "completed" and .conclusion == "success")' <<<"$jobs_json" >/dev/null ||
-    fail "required job '$REQUIRED_JOB' did not succeed in workflow run $run_id"
+  jq -e --arg job_name "$REQUIRED_JOB" '[.jobs[] | select(.name == $job_name)] | length == 1 and .[0].status == "completed" and .[0].conclusion == "success"' <<<"$jobs_json" >/dev/null ||
+    fail "required job '$REQUIRED_JOB' is missing, duplicated, or unsuccessful in workflow run $run_id"
 
   echo "Merged PR gate passed for merge $merge_sha (PR head $head_sha, workflow run $run_id)."
 }
@@ -72,6 +72,7 @@ run_self_tests() {
   if (validate_gate_data "$pulls_json" "$(jq '.workflow_runs[0].conclusion = "failure"' <<<"$runs_json")" "$jobs_json" "$merge_sha"); then fail "failure case unexpectedly passed"; fi
   if (validate_gate_data "$pulls_json" "$(jq '.workflow_runs += [{id: 102, event: "pull_request", head_sha: $head_sha, status: "in_progress", conclusion: null, created_at: "2026-12-18T00:02:00Z"}]' --arg head_sha "$head_sha" <<<"$runs_json")" "$jobs_json" "$merge_sha"); then fail "newer pending case unexpectedly passed"; fi
   if (validate_gate_data "$pulls_json" "$(jq '.total_count = 101' <<<"$runs_json")" "$jobs_json" "$merge_sha"); then fail "over-limit runs case unexpectedly passed"; fi
+  if (validate_gate_data "$pulls_json" "$runs_json" "$(jq '.jobs += [{name: "Test, lint, format, and build", status: "completed", conclusion: "success"}]' <<<"$jobs_json")" "$merge_sha"); then fail "duplicate job case unexpectedly passed"; fi
   if (validate_gate_data "$(jq 'map(.merged_at = null)' <<<"$pulls_json")" "$runs_json" "$jobs_json" "$merge_sha"); then fail "unmerged PR case unexpectedly passed"; fi
 
   echo "Simulated merged-PR gate cases passed."
