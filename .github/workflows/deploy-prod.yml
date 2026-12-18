@@ -85,7 +85,6 @@ jobs:
             ${{ secrets.DOCKERHUB_IMAGE }}:prod
             ${{ secrets.DOCKERHUB_IMAGE }}:${{ github.event.pull_request.merge_commit_sha }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
   deploy:
     if: github.event.pull_request.merged == true
